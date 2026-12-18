@@ -344,7 +344,7 @@ function RushView({ rush, run, dispatch, act, setHold, hidden, simTime, subscrib
   }, [send, machine, counterNow, setPracticeCraft]);
   const onTrash = useCallback((): string | null => {
     const c = practiceRef.current.on ? pCraft.current : counterNow().craft;
-    if (c.cup === null) return 'Không có ly nào để bỏ';
+    if (c.cup === null && !c.buffer.some(b => b.k === 'size')) return 'Không có ly nào để bỏ';
     if (practiceRef.current.on) setPracticeCraft(EMPTY_CRAFT);
     else send({ type: 'trash' });
     return null;
@@ -411,7 +411,12 @@ function RushView({ rush, run, dispatch, act, setHold, hidden, simTime, subscrib
   const craft = useStable(practice.on ? practice.craft : projected.craft);
   const stock = useStable(projected.stock);
   // The staff's progress in whole seconds (its ring eases between them): the panel re-renders once a second for it.
-  const staff = useStable(rush.player.staff === null ? null : { progress: Math.floor(rush.player.staff.progress / 10) * 10 });
+  const rawStaff = rush.player.staff;
+  const staff = useStable(rawStaff === null ? null : {
+    progress: Math.floor(rawStaff.progress / 10) * 10,
+    count: 1 + (rawStaff.extra?.length ?? 0),
+    extra: (rawStaff.extra ?? []).map(p => Math.floor(p / 10) * 10),
+  });
   const time = practice.on ? practiceTime : simTime;
   const hint: PracticeHint = practice.on && practice.result === null ? practiceNext(practice.craft, PRACTICE_ORDER) : null;
   const onClosePanel = useCallback(() => setPanelOpen(false), []);

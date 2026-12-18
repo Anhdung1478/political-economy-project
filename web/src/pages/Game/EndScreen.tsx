@@ -183,7 +183,7 @@ export function EndScreen({ run, mode, best, extra, onNewRun, rank, awaitingAwar
           <section className="rsec end-score" aria-label="Điểm">
             <h3 className="rsec__title"><span aria-hidden="true">🏆</span> Điểm</h3>
             <div className="end-score__total">
-              <CountUp value={sc.total} format={fmtMoney} delay={lost ? 2.4 : 0.6} duration={1.6} className="end-score__n" />
+              <CountUp value={sc.total} format={fmtMoney} step={0.5} delay={lost ? 2.4 : 0.6} duration={1.6} className="end-score__n" />
               {mode === 'solo' && newBest && <span className="tag tag--warn end-score__best">Kỷ lục mới!</span>}
             </div>
             <p className="end-score__parts">

@@ -33,7 +33,7 @@ export interface CraftPanelProps {
   counter: CounterItem[];
   rest: number;
   lookOf: (customer: number) => number;
-  staff: { progress: number } | null;
+  staff: { progress: number; count?: number; extra?: number[] } | null;
   /** When the staff last served (ms), for the hop. */
   staffServedAt: number;
   practice: PracticeHint;
@@ -97,17 +97,22 @@ function IceIcon() {
 function BinIcon({ open }: { open: boolean }) {
   return (
     <svg className="rbin__svg" width={46} height={50} viewBox="0 0 46 50" aria-hidden="true">
-      <path d="M8 16 L38 16 L35 46 Q35 48 33 48 L13 48 Q11 48 11 46 Z" fill="#8a8f99" stroke="#3d3a3e" strokeWidth={2} strokeLinejoin="round" />
-      <path d="M17 22 L18 42 M23 22 L23 42 M29 22 L28 42" stroke="#5f636b" strokeWidth={2} strokeLinecap="round" />
-      <g className="rbin__lid" style={{ transform: open ? 'rotate(-28deg)' : undefined }}>
-        <rect x={5} y={9} width={36} height={6} rx={3} fill="#a5aab3" stroke="#3d3a3e" strokeWidth={2} />
-        <rect x={18} y={4} width={10} height={6} rx={2} fill="none" stroke="#3d3a3e" strokeWidth={2} />
+      <ellipse cx={23} cy={47.5} rx={14} ry={2.2} fill="rgba(42,29,21,0.18)" />
+      <path d="M9 16 L37 16 L34.2 45 Q34 47 32 47 L14 47 Q12 47 11.8 45 Z" fill="#9ea4ae" stroke="#2a1d15" strokeWidth={2.2} strokeLinejoin="round" />
+      <path d="M10.5 17.5 L15.5 17.5 L17 45.5 L13.2 45.5 Z" fill="rgba(255,255,255,0.28)" />
+      <path d="M17.5 22 L18.5 41.5 M23 22 L23 41.5 M28.5 22 L27.5 41.5" stroke="#595e68" strokeWidth={2} strokeLinecap="round" />
+      <rect x={18} y={44} width={10} height={3.5} rx={1.5} fill="#595e68" stroke="#2a1d15" strokeWidth={1.5} />
+      <g className="rbin__lid" style={{ transform: open ? 'rotate(-32deg)' : undefined }}>
+        <rect x={6} y={10} width={34} height={6} rx={3} fill="#bcc2cc" stroke="#2a1d15" strokeWidth={2.2} />
+        <path d="M18 10 V6.5 Q18 4.5 20 4.5 H26 Q28 4.5 28 6.5 V10" fill="none" stroke="#2a1d15" strokeWidth={2.2} strokeLinecap="round" />
       </g>
     </svg>
   );
 }
 
-function StaffCounter({ progress, servedAt, reduced }: { progress: number; servedAt: number; reduced: boolean }) {
+function StaffCounter({ progress, count = 1, extra = [], servedAt, reduced }: {
+  progress: number; count?: number; extra?: number[]; servedAt: number; reduced: boolean;
+}) {
   const { look, traits } = staffLook();
   const latest = useRef(servedAt);
   latest.current = servedAt;
@@ -119,8 +124,9 @@ function StaffCounter({ progress, servedAt, reduced }: { progress: number; serve
   const left = Math.ceil((CONFIG.craft.staffTicks - progress) / 10);
   const r = 23;
   const c = 2 * Math.PI * r;
+  const active = [progress, ...extra].filter(x => x > 0).length;
   return (
-    <div className="rstaff" aria-label={`Nhân viên đang pha: còn khoảng ${left} giây`}>
+    <div className="rstaff" aria-label={`${count > 1 ? `${count} nhân viên` : 'Nhân viên'} đang pha: còn khoảng ${left} giây`}>
       <div className="rstaff__ring">
         <svg viewBox="0 0 54 54" aria-hidden="true">
           <circle cx={27} cy={27} r={r} className="rstaff__track" />
@@ -128,8 +134,21 @@ function StaffCounter({ progress, servedAt, reduced }: { progress: number; serve
             strokeDashoffset={(c * (1 - share)).toFixed(1)} transform="rotate(-90 27 27)" />
         </svg>
         <Portrait look={look} traits={traits} state={state} reduced={reduced} className="rstaff__face" />
+        {count > 1 && <span className="rstaff__count" aria-hidden="true">×{count}</span>}
       </div>
-      <span className="rstaff__label"><b>Nhân viên</b><small>{progress === 0 ? 'chờ khách' : `ly kế ~${left}s`}</small></span>
+      {extra.length > 0 && (
+        <div className="rstaff__bars" aria-hidden="true">
+          {[progress, ...extra].map((v, i) => (
+            <span key={i} className="rstaff__bar">
+              <i style={{ width: `${Math.min(100, Math.round((v / CONFIG.craft.staffTicks) * 100))}%` }} />
+            </span>
+          ))}
+        </div>
+      )}
+      <span className="rstaff__label">
+        <b>{count > 1 ? `Nhân viên ×${count}` : 'Nhân viên'}</b>
+        <small>{active === 0 ? 'chờ khách' : `ly kế ~${left}s`}</small>
+      </span>
     </div>
   );
 }
@@ -185,6 +204,7 @@ function CraftPanelView(p: CraftPanelProps) {
   const states = buttonStates(craft, p.stock, p.closed);
   const ready = canDeliver(craft) && !p.closed;
   const hasCup = craft.cup !== null;
+  const canTrash = (hasCup || craft.buffer.some(b => b.k === 'size')) && !p.closed;
 
   // ── messages ──
   const [hint, setHint] = useState<{ id: number; text: string; bad: boolean; ms: number } | null>(null);
@@ -215,6 +235,7 @@ function CraftPanelView(p: CraftPanelProps) {
   const sloshRef = useRef<((a: number) => void) | null>(null);
   const [selected, setSelected] = useState(false);
   const [hot, setHot] = useState<number | null>(null);
+  const [binHot, setBinHot] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [binOpen, setBinOpen] = useState(false);
   const binTimer = useRef(0);
@@ -229,8 +250,17 @@ function CraftPanelView(p: CraftPanelProps) {
   }, []);
 
   useEffect(() => {
-    if (!ready) setSelected(false);
-  }, [ready]);
+    if (!hasCup || p.closed) setSelected(false);
+  }, [hasCup, p.closed]);
+
+  /** Whether a dragged cup at pointer (x, y) is over the trash bin (checking both the finger and the lifted cup). */
+  const binAt = (x: number, y: number): boolean => {
+    const el = binRef.current;
+    if (el === null) return false;
+    const r = el.getBoundingClientRect();
+    if (x < r.left - 20 || x > r.right + 20) return false;
+    return (y >= r.top - 24 && y <= r.bottom + 20) || (y - 28 >= r.top - 20 && y - 28 <= r.bottom + 16);
+  };
 
   /** The customer under a cup held at (x, y), from the cards as they stand now (the row slides when someone leaves). */
   const targetAt = (x: number, y: number): number | null => dropTarget(
@@ -315,23 +345,27 @@ function CraftPanelView(p: CraftPanelProps) {
   }, [flyPrepare, p.onDeliver, say]);
 
   const trash = useCallback(() => {
-    if (!hasCup || p.closed) {
+    if (!canTrash) {
       say(p.closed ? 'Quán đã đóng cửa' : 'Không có ly nào để bỏ');
       return;
     }
-    const fly = binRef.current === null ? null : flyPrepare(binRef.current, 'trash');
+    const fly = hasCup && binRef.current !== null ? flyPrepare(binRef.current, 'trash') : null;
     const why = p.onTrash();
     if (why !== null) {
       fly?.cancel();
       say(why);
+      springBack();
       return;
     }
     setSelected(false);
+    setHot(null);
+    setBinHot(false);
+    setHint(null);
     setBinOpen(true);
     window.clearTimeout(binTimer.current);
     binTimer.current = window.setTimeout(() => setBinOpen(false), 650);
     fly?.go();
-  }, [hasCup, p.closed, p.onTrash, flyPrepare, say]);
+  }, [canTrash, hasCup, p.closed, p.onTrash, flyPrepare, say]);
 
   const springBack = () => {
     const el = cupBox.current;
@@ -345,10 +379,10 @@ function CraftPanelView(p: CraftPanelProps) {
   };
 
   const onDown = (e: RPointerEvent<HTMLDivElement>) => {
-    // one finger or the main button; a second finger does not take over a drag
+    // one finger or the main button; any cup on the counter can be dragged (either to a customer when ready, or into the bin)
     if (!e.isPrimary || e.button !== 0 || drag.current !== null || !hasCup) return;
-    if (!ready) {
-      say(p.closed ? 'Quán đã đóng cửa' : craft.cup?.teaMl ? 'Đợi xong bước này đã' : 'Ly chưa có trà, chưa giao được');
+    if (p.closed) {
+      say('Quán đã đóng cửa');
       return;
     }
     e.preventDefault();
@@ -367,10 +401,12 @@ function CraftPanelView(p: CraftPanelProps) {
       if (!d.moved) return;
       const el = cupBox.current;
       if (el !== null) el.style.transform = `translate(${d.x - d.x0}px, ${d.y - d.y0}px) rotate(${(p.reduced ? 0 : d.tilt).toFixed(1)}deg) scale(${d.scale.toFixed(3)})`;
-      // held still while the row slides: the highlight follows the card now under the cup
+      // held still while the row slides: the highlight follows the card or bin under the cup
       if (now - d.hitAt > 120) {
         d.hitAt = now;
-        const id = targetAt(d.x, d.y);
+        const overBin = binAt(d.x, d.y);
+        setBinHot(b => (b === overBin ? b : overBin));
+        const id = overBin || !ready ? null : targetAt(d.x, d.y);
         setHot(h => (h === id ? h : id));
       }
     };
@@ -395,7 +431,9 @@ function CraftPanelView(p: CraftPanelProps) {
     if (d.moved) {
       sloshRef.current?.(Math.min(2, Math.abs(d.vx) * 2));
       d.hitAt = now;
-      const id = targetAt(d.x, d.y);
+      const overBin = binAt(d.x, d.y);
+      setBinHot(b => (b === overBin ? b : overBin));
+      const id = overBin || !ready ? null : targetAt(d.x, d.y);
       setHot(h => (h === id ? h : id));
     }
   };
@@ -407,17 +445,31 @@ function CraftPanelView(p: CraftPanelProps) {
     drag.current = null;
     setDragging(false);
     setHot(null);
+    setBinHot(false);
     if (!d.moved) {
       if (!cancel && performance.now() - d.t0 < 600) {
         setSelected(s => !s);
-        if (!selected) say('Giờ chạm vào khách để giao ly', false);
+        if (!selected) {
+          say(ready ? 'Giờ chạm khách để giao, hoặc bấm Bỏ ly để huỷ' : 'Ly chưa xong: kéo vào Bỏ ly nếu pha nhầm', false);
+        }
       }
+      return;
+    }
+    if (!cancel && binAt(e.clientX, e.clientY)) {
+      trash();
       return;
     }
     // the target is read now, from where the cards stand and where the finger lifted
     const target = cancel ? null : targetAt(e.clientX, e.clientY);
-    if (target !== null) deliverTo(target);
-    else springBack();
+    if (target !== null) {
+      if (ready) deliverTo(target);
+      else {
+        say(craft.cup?.teaMl ? 'Đợi xong bước này mới giao được (kéo sang Bỏ ly nếu pha nhầm)' : 'Ly chưa có trà, chưa giao được (kéo sang Bỏ ly nếu pha nhầm)');
+        springBack();
+      }
+    } else {
+      springBack();
+    }
   };
 
   const pick = useCallback((customer: number) => {
@@ -480,11 +532,11 @@ function CraftPanelView(p: CraftPanelProps) {
         </button>
       </header>
 
-      <div className={cx('rcounter', (selected || dragging) && 'is-targeting')}>
+      <div className={cx('rcounter', ready && (selected || dragging) && 'is-targeting')}>
         {p.counter.map((it, i) => (
           <CounterCustomer key={it.customer} customer={it.customer} look={p.lookOf(it.customer)} order={it.order}
             joinedTick={it.joinedTick} index={i} leaving={it.leaving?.kind ?? null} leftAt={it.leaving?.at ?? 0}
-            time={p.time} reduced={p.reduced} hot={hot === it.customer} target={(selected || dragging) && it.leaving === null}
+            time={p.time} reduced={p.reduced} hot={hot === it.customer} target={ready && (selected || dragging) && it.leaving === null}
             onPick={pick} />
         ))}
         {p.counter.length === 0 && <p className="rcounter__empty">Chưa có khách ở quầy…</p>}
@@ -493,19 +545,22 @@ function CraftPanelView(p: CraftPanelProps) {
 
       <div className="cstage">
         <div className="cstage__top">
-        <button ref={binRef} type="button" className={cx('rbin', nextKey === 'trash' && 'is-next')} onClick={trash}
-          aria-label="Bỏ ly vào thùng rác" aria-disabled={!hasCup || p.closed}>
-          <BinIcon open={binOpen} />
+        <button ref={binRef} type="button"
+          className={cx('rbin', canTrash && 'is-active', (selected || dragging) && canTrash && 'is-target', binHot && 'is-hot', nextKey === 'trash' && 'is-next')}
+          onClick={trash}
+          title={canTrash ? 'Bấm hoặc kéo thả ly sai vào đây (phím X)' : 'Chưa có ly để bỏ'}
+          aria-label="Bỏ ly vào thùng rác" aria-disabled={!canTrash}>
+          <BinIcon open={binOpen || binHot} />
           <span>Bỏ ly</span>
           {nextKey === 'trash' && <span className="cbtn__finger" aria-hidden="true">👆</span>}
         </button>
 
         <div className="cstage__counter">
-          <div ref={cupBox} className={cx('cstage__cup', ready && 'is-ready', nextKey === 'deliver' && 'is-next')}
-            role="button" tabIndex={ready ? 0 : -1}
-            aria-label={ready ? (selected ? 'Ly đã chọn: chạm khách để giao' : 'Ly đã xong: kéo vào khách hoặc chạm để chọn') : 'Ly đang pha'}
+          <div ref={cupBox} className={cx('cstage__cup', hasCup && !p.closed && 'is-draggable', ready && 'is-ready', nextKey === 'deliver' && 'is-next')}
+            role="button" tabIndex={hasCup && !p.closed ? 0 : -1}
+            aria-label={ready ? (selected ? 'Ly đã chọn: chạm khách để giao hoặc chạm Bỏ ly' : 'Ly đã xong: kéo vào khách, kéo vào thùng rác, hoặc chạm để chọn') : hasCup ? 'Ly đang pha: kéo vào thùng rác nếu pha nhầm' : 'Chưa có ly'}
             aria-pressed={selected}
-            onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && ready) { e.preventDefault(); setSelected(s => !s); } }}
+            onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && hasCup && !p.closed) { e.preventDefault(); setSelected(s => !s); } }}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={e => endDrag(e, false)}
             onPointerCancel={e => endDrag(e, true)} onLostPointerCapture={e => endDrag(e, true)}>
             <Cup craft={craft} machine={p.machine} tea={p.tea} time={p.time} reduced={p.reduced} ready={ready} sloshRef={sloshRef} />
@@ -513,7 +568,9 @@ function CraftPanelView(p: CraftPanelProps) {
           </div>
         </div>
 
-        {p.staff !== null && <StaffCounter progress={p.staff.progress} servedAt={p.staffServedAt} reduced={p.reduced} />}
+        {p.staff !== null && (
+          <StaffCounter progress={p.staff.progress} count={p.staff.count} extra={p.staff.extra} servedAt={p.staffServedAt} reduced={p.reduced} />
+        )}
         </div>
         <div className="cstage__front">
           <div className="cstage__status" aria-live="polite">

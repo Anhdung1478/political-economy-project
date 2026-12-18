@@ -24,8 +24,8 @@ type Dispatch = (i: Intent) => void;
 // ── Count-up ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 /** A number that runs up to `value` (written straight into the DOM, no re-render per frame). */
-export function CountUp({ value, format = n => fmtNumber(n), delay = 0, duration = 1.1, from = 0, className }: {
-  value: number; format?: (n: number) => string; delay?: number; duration?: number; from?: number; className?: string;
+export function CountUp({ value, format = n => fmtNumber(n), step = 1, delay = 0, duration = 1.1, from = 0, className }: {
+  value: number; format?: (n: number) => string; step?: number; delay?: number; duration?: number; from?: number; className?: string;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   const reduced = useReducedMotion() ?? false;
@@ -39,13 +39,12 @@ export function CountUp({ value, format = n => fmtNumber(n), delay = 0, duration
     el.textContent = format(from);
     const c = animate(from, value, {
       duration, delay, ease: [0.2, 0.8, 0.2, 1],
-      // money stays on 0.5k steps while it runs
-      onUpdate: v => { el.textContent = format(Math.round(v * 2) / 2); },
+      onUpdate: v => { el.textContent = format(Math.round(v / step) * step); },
       onComplete: () => { el.textContent = format(value); },
     });
     return () => c.stop();
     // the format is a fresh closure each render; the value is what matters
-  }, [value, delay, duration, from, reduced]);
+  }, [value, step, delay, duration, from, reduced]);
   return <span ref={ref} className={className} aria-label={format(value)}>{format(reduced ? value : from)}</span>;
 }
 
@@ -88,7 +87,7 @@ function MoneySection({ r, delay }: { r: DayReport; delay: number }) {
             <span className="mrow__label">{x.label}{x.hint && <small>{x.hint}</small>}</span>
             {bar(x.value, i)}
             <b className={cx('mrow__val', x.value < 0 ? 'fx--bad' : 'fx--good')}>
-              <CountUp value={x.value} format={rowMoney} delay={delay + 0.25 + i * 0.12} duration={0.8} />
+              <CountUp value={x.value} format={rowMoney} step={0.5} delay={delay + 0.25 + i * 0.12} duration={0.8} />
             </b>
           </li>
         ))}
@@ -96,7 +95,7 @@ function MoneySection({ r, delay }: { r: DayReport; delay: number }) {
           <span className="mrow__label">Lãi ngày</span>
           {bar(r.summary.profit, inside.length)}
           <b className={cx('mrow__val', r.summary.profit < 0 ? 'fx--bad' : 'fx--good')}>
-            <CountUp value={r.summary.profit} format={fmtMoneySigned} delay={delay + 0.3 + inside.length * 0.12} />
+            <CountUp value={r.summary.profit} format={fmtMoneySigned} step={0.5} delay={delay + 0.3 + inside.length * 0.12} />
           </b>
         </li>
       </ul>
@@ -114,7 +113,7 @@ function MoneySection({ r, delay }: { r: DayReport; delay: number }) {
       <p className="cashline">
         Tiền trong két <b>{fmtMoney(before)}</b> <span aria-hidden="true">→</span>{' '}
         <b className={r.summary.cash < 0 ? 'fx--bad' : ''}>
-          <CountUp value={r.summary.cash} from={before} format={fmtMoney} delay={delay + 1} />
+          <CountUp value={r.summary.cash} from={before} format={fmtMoney} step={0.5} delay={delay + 1} />
         </b>
       </p>
     </Section>
@@ -204,12 +203,18 @@ function StreetSection({ r, run, delay }: { r: DayReport; run: RunState; delay: 
   const rows = useMemo(() => streetRows(r, run.shops), [r, run.shops]);
   const reduced = useReducedMotion() ?? false;
   const selling = rows.filter(x => x.trail.length > 0);
-  const ceiling = CONFIG.days[r.summary.day].ceiling;
+  const dayCfg = CONFIG.days[r.summary.day];
+  const ceiling = dayCfg.ceiling;
   const scale = priceScale(ceiling === null ? rows : [...rows, { trail: [[0, ceiling]] } as unknown as StreetRow]);
   const W = 300;
   const H = 120;
   const y = (p: number) => H - ((p - scale.lo) / (scale.hi - scale.lo)) * H;
-  const mid = CONFIG.rumor.inspectionTick / CONFIG.rush.ticks;
+  const xMarks = dayCfg.rumor
+    ? [{ tick: CONFIG.rumor.inspectionTick, label: `Kiểm định ${Math.round((CONFIG.rumor.inspectionTick * CONFIG.rush.tickMs) / 1000)}s` }]
+    : CONFIG.midRush.checkpoints.map(c => ({
+      tick: c.tick,
+      label: `${Math.round((c.tick * CONFIG.rush.tickMs) / 1000)}s`,
+    }));
   return (
     <Section title="Phố hôm nay" icon="🏪" delay={delay} className="rsec--street">
       <div className="pchart">
@@ -221,6 +226,15 @@ function StreetSection({ r, run, delay }: { r: DayReport; run: RunState; delay: 
               <text x={-5} y={y(p) + 3.5} className="pchart__y">{p}k</text>
             </g>
           ))}
+          {xMarks.map(m => {
+            const mx = (m.tick / CONFIG.rush.ticks) * W;
+            return (
+              <g key={m.tick}>
+                <line x1={mx} x2={mx} y1={0} y2={H} className="pchart__tick" />
+                <text x={mx} y={H + 15} className="pchart__x" textAnchor="middle">{m.label}</text>
+              </g>
+            );
+          })}
           {ceiling !== null && (
             <g>
               <line x1={0} x2={W} y1={y(ceiling)} y2={y(ceiling)} className="pchart__ceiling" />
@@ -228,17 +242,13 @@ function StreetSection({ r, run, delay }: { r: DayReport; run: RunState; delay: 
             </g>
           )}
           <text x={0} y={H + 15} className="pchart__x">Mở cửa</text>
-          <text x={W * mid} y={H + 15} className="pchart__x" textAnchor="middle">
-            Giây {Math.round((CONFIG.rumor.inspectionTick * CONFIG.rush.tickMs) / 1000)}
-          </text>
           <text x={W} y={H + 15} className="pchart__x" textAnchor="end">Đóng cửa</text>
           {selling.map((row, i) => (
-            <motion.path key={row.id} d={trailPath(row.trail, scale, W, H)}
-              className={cx('pchart__line', row.id === 'player' && 'is-player')}
+            <path key={row.id} d={trailPath(row.trail, scale, W, H)} pathLength={100}
+              className={cx('pchart__line', !reduced && 'is-anim', row.id === 'player' && 'is-player')}
               stroke={SHOP_COLORS[row.id]}
-              transform={`translate(0 ${(i - selling.length / 2) * 0.9})`}
-              initial={reduced ? false : { pathLength: 0, opacity: 0 }} animate={{ pathLength: 1, opacity: 1 }}
-              transition={{ delay: delay + 0.3 + i * 0.18, duration: 1.1, ease: 'easeInOut' }} />
+              style={reduced ? undefined : { ['--line-delay' as string]: `${(delay + 0.15 + i * 0.08).toFixed(2)}s` }}
+              transform={`translate(0 ${(i - selling.length / 2) * 0.9})`} />
           ))}
         </svg>
       </div>
@@ -320,7 +330,7 @@ export function ReportScreen({ run, dispatch, rank }: ReportScreenProps) {
     const el = lessonRef.current;
     if (el === null || typeof IntersectionObserver === 'undefined') { setLessonSeen(true); return; }
     const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setLessonSeen(true); },
-      { root: bodyRef.current, threshold: 0.35 });
+      { root: null, threshold: 0.35 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
@@ -347,7 +357,7 @@ export function ReportScreen({ run, dispatch, rank }: ReportScreenProps) {
           <span className="report__kicker">🌙 Tối ngày {s.day} · {theme}</span>
           <h2 className="report__h">
             Lãi ngày{' '}
-            <CountUp value={s.profit} format={fmtMoneySigned} delay={0.2} duration={1.3}
+            <CountUp value={s.profit} format={fmtMoneySigned} step={0.5} delay={0.2} duration={1.3}
               className={cx('report__profit', s.profit < 0 ? 'fx--bad' : 'fx--good')} />
           </h2>
         </div>

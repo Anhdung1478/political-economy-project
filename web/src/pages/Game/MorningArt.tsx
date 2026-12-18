@@ -127,20 +127,29 @@ export function DeliveryVan({ onArrived }: { onArrived: () => void }) {
         <ellipse cx="110" cy="112" rx="96" ry="6" fill="rgba(42,29,21,0.22)" />
         <g className="van__body">
           <path d="M14 30 Q14 18 26 18 H138 V96 H14 Z" fill="#fffcf7" stroke="#2a1d15" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M138 38 H170 Q180 38 186 48 L202 70 Q206 76 206 84 V96 H138 Z" fill="#5b8f3e" stroke="#2a1d15" strokeWidth="4" strokeLinejoin="round" />
-          <path d="M148 46 H168 Q174 46 177 51 L188 68 H148 Z" fill="#cfe7f2" stroke="#2a1d15" strokeWidth="3" strokeLinejoin="round" />
-          <rect x="14" y="78" width="124" height="10" fill="#c9772a" />
-          <text x="76" y="52" textAnchor="middle" className="van__brand">TRÀ SỮA</text>
-          <text x="76" y="68" textAnchor="middle" className="van__sub">giao tận quán</text>
-          <circle cx="198" cy="86" r="4" fill="#e9b872" stroke="#2a1d15" strokeWidth="2" />
+          <path d="M24 26 V88" stroke="#e4d6c0" strokeWidth="2" />
+          <rect x="16" y="76" width="120" height="10" fill="#c9772a" />
+          <path d="M138 34 H168 Q179 34 186 45 L202 69 Q206 75 206 83 V96 H138 Z" fill="#5b8f3e" stroke="#2a1d15" strokeWidth="4" strokeLinejoin="round" />
+          <path d="M147 43 H167 Q173 43 177 49 L188 66 H147 Z" fill="#cfe7f2" stroke="#2a1d15" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M153 47 L161 63" stroke="#ffffff" strokeWidth="3" strokeLinecap="round" opacity="0.6" />
+          <rect x="148" y="73" width="9" height="3.2" rx="1.6" fill="#2a1d15" />
+          <path d="M189 60 L195 63" stroke="#2a1d15" strokeWidth="2.6" strokeLinecap="round" />
+          <rect x="193" y="57" width="5" height="9" rx="2" fill="#2a1d15" />
+          <text x="76" y="51" textAnchor="middle" className="van__brand">TRÀ SỮA</text>
+          <text x="76" y="67" textAnchor="middle" className="van__sub">giao tận quán</text>
+          <rect x="197" y="80" width="9" height="8" rx="3" fill="#ffd23f" stroke="#2a1d15" strokeWidth="2.4" />
+          <rect x="10" y="90" width="14" height="7" rx="3" fill="#3a271c" />
+          <rect x="196" y="91" width="13" height="7" rx="3" fill="#3a271c" />
+          <path d="M31 96 A19 19 0 0 1 69 96" fill="#3a271c" />
+          <path d="M151 96 A19 19 0 0 1 189 96" fill="#3a271c" />
         </g>
         <g className="van__wheel" style={{ transformOrigin: '50px 98px' }}>
-          <circle cx="50" cy="98" r="15" fill="#2a1d15" /><circle cx="50" cy="98" r="6" fill="#e9b872" />
-          <rect x="48" y="85" width="4" height="8" fill="#6e5b4d" />
+          <circle cx="50" cy="98" r="15" fill="#2a1d15" /><circle cx="50" cy="98" r="6.5" fill="#e9b872" />
+          <rect x="48" y="85" width="4" height="8" rx="1" fill="#6e5b4d" />
         </g>
         <g className="van__wheel" style={{ transformOrigin: '170px 98px' }}>
-          <circle cx="170" cy="98" r="15" fill="#2a1d15" /><circle cx="170" cy="98" r="6" fill="#e9b872" />
-          <rect x="168" y="85" width="4" height="8" fill="#6e5b4d" />
+          <circle cx="170" cy="98" r="15" fill="#2a1d15" /><circle cx="170" cy="98" r="6.5" fill="#e9b872" />
+          <rect x="168" y="85" width="4" height="8" rx="1" fill="#6e5b4d" />
         </g>
       </svg>
       <motion.div className="van__boxes"

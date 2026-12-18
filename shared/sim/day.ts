@@ -8,8 +8,16 @@ import { STREET, aiProfit, applyExits, morningPrices } from './shops';
 import type {
   AiShopId, AiShopState, BriefShopRow, ChoiceLabel, Day, DayReport, DayRules, DaySummary, K, MorningBrief, MorningPlan,
   PendingEffect, PlanIssue, RepItem, RepReason, RunState, RushResult, RushState, ShopDayResult, ShopId, SimEvent, Size, Stock,
-  ToppingId,
+  ToppingId, UpgradeId,
 } from './types';
+
+/** Number of permanent staff helpers already hired on the run. */
+export const staffCount = (upgrades: readonly UpgradeId[]): number =>
+  upgrades.reduce((n, u) => n + (u === 'staff' ? 1 : 0), 0);
+
+/** Whether an upgrade can no longer be bought (staff capped at `maxCount`, others at 1). */
+export const upgradeMaxed = (upgrades: readonly UpgradeId[], id: UpgradeId, cfg: SimConfig = CONFIG): boolean =>
+  id === 'staff' ? staffCount(upgrades) >= cfg.upgrades.staff.maxCount : upgrades.includes(id);
 
 /** Today's rules (§3): ceiling, tax, rumor and crowd from the schedule; the cartel holds only on its day, if agreed. */
 export function dayRules(run: RunState, cfg: SimConfig = CONFIG): DayRules {
@@ -85,7 +93,7 @@ export function validatePlan(run: RunState, plan: MorningPlan, cfg: SimConfig = 
   if (!cfg.customers.toppingOrder.every(t => Number.isInteger(plan.toppings[t]))) issues.push('toppingStep');
   const amounts = [plan.teaMl, ...cfg.customers.toppingOrder.map(t => plan.toppings[t])];
   if (amounts.some(x => x < 0)) issues.push('negative');
-  if (plan.upgrade !== null && run.upgrades.includes(plan.upgrade)) issues.push('upgradeOwned');
+  if (plan.upgrade !== null && upgradeMaxed(run.upgrades, plan.upgrade, cfg)) issues.push('upgradeOwned');
   const empty = plan.upgrade === null && amounts.every(x => x === 0);
   if (!empty && planCost(run, plan, cfg).cashAfter < cfg.run.creditFloor) issues.push('credit');
   return issues;
@@ -139,12 +147,13 @@ const ceilWhole = (x: number) => -Math.floor(-Math.round(x * 1e6) / 1e6) + 0;
  * owns or buys the staff upgrade or the student card's helper comes today.
  */
 export function capacityEstimate(run: RunState, plan: MorningPlan, cfg: SimConfig = CONFIG): number {
-  const has = (u: 'staff' | 'machine') => run.upgrades.includes(u) || plan.upgrade === u;
+  const hasMachine = run.upgrades.includes('machine') || plan.upgrade === 'machine';
   const k = cfg.craft;
-  const saving = has('machine') ? perOrder(k.teaTicks, cfg) - perOrder(k.machineTeaTicks, cfg) : 0;
+  const saving = hasMachine ? perOrder(k.teaTicks, cfg) - perOrder(k.machineTeaTicks, cfg) : 0;
   const player = Math.floor(cfg.rush.ticks / (k.cupTicksEstimate - saving));
-  const helper = has('staff') || run.pending.some(p => p.day === run.day && p.tempStaff === true);
-  return player + (helper ? Math.floor(cfg.rush.ticks / k.staffTicks) : 0);
+  const helpers = staffCount(run.upgrades) + (plan.upgrade === 'staff' ? 1 : 0)
+    + (run.pending.some(p => p.day === run.day && p.tempStaff === true) ? 1 : 0);
+  return player + helpers * Math.floor(cfg.rush.ticks / k.staffTicks);
 }
 
 /**
@@ -270,11 +279,12 @@ export function openDay(run: RunState, plan: MorningPlan, cfg: SimConfig = CONFI
   const playerHistory = run.reports.map(r =>
     ({ day: r.summary.day, closePrice: r.summary.closePrice, sold: r.summary.cups }));
   const shops = morningPrices(run.shops, playerHistory, rules, run.flags, cfg);
+  const helpers = staffCount(upgrades) + (tempStaff ? 1 : 0);
   const input: RushInput = {
     seed: run.seed, rules, ai: shops, adCustomers,
     player: {
       price: own.price, tea: own.tea, stock: { teaMl: own.teaMl, toppings: { ...own.toppings } }, rep,
-      machine: upgrades.includes('machine'), staff: upgrades.includes('staff') || tempStaff,
+      machine: upgrades.includes('machine'), staff: helpers === 1 ? true : helpers > 1 ? helpers : false,
       skimpDays, selfCertified: run.flags.inspection === 'pass',
     },
   };

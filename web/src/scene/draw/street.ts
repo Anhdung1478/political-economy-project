@@ -192,16 +192,54 @@ function bench(c: Ctx, x: number, y: number, u: number): void {
   line(c, x + u * 0.88, y - u * 0.2, x + u * 0.88, y, '#5c4a3a', u * 0.05);
 }
 
-/** A scooter parked nose-out, seen from the front three-quarters: s tall. */
+/** A scooter parked nose-out on its kickstand, seen three-quarters from the front: s tall. */
 function parked(c: Ctx, x: number, y: number, s: number, j: number): void {
-  const col = ['#de4f5a', '#2f6fb3', '#f2c14e', '#5b8f3e', '#fffcf7', '#2a2f3a'][Math.floor(j * 6)];
-  shadow2(c, x, y, s * 0.4);
-  disc(c, x, y - s * 0.12, s * 0.12, '#2a2422');
-  poly(c, [x - s * 0.22, y - s * 0.2, x + s * 0.22, y - s * 0.2, x + s * 0.16, y - s * 0.75, x - s * 0.16, y - s * 0.75]);
-  fe(c, col, s * 0.04);
-  box(c, x - s * 0.3, y - s * 0.86, s * 0.6, s * 0.08, s * 0.04, '#3a2f2a', 0);
-  disc(c, x, y - s * 0.62, s * 0.08, '#fff3c4', s * 0.02, '#9d968b');
-  box(c, x - s * 0.18, y - s * 0.98, s * 0.36, s * 0.1, s * 0.04, '#2a2422', 0);
+  const col = ['#de4f5a', '#2f6fb3', '#f2c14e', '#5b8f3e', '#fffcf7', '#3b4a6b'][Math.floor(j * 6) % 6];
+  const deep = shade(col, 0.78);
+  const flip = j >= 0.5 ? -1 : 1;
+  shadow2(c, x, y + s * 0.02, s * 0.44);
+  c.save();
+  c.translate(x, y);
+  c.scale(flip, 1);
+  // Kickstand and rear wheel/tail peeking behind.
+  line(c, -s * 0.14, -s * 0.16, -s * 0.28, s * 0.01, '#5c534a', s * 0.035);
+  disc(c, -s * 0.18, -s * 0.18, s * 0.12, '#2a2422');
+  c.beginPath();
+  c.moveTo(-s * 0.3, -s * 0.28);
+  c.quadraticCurveTo(-s * 0.34, -s * 0.56, -s * 0.12, -s * 0.62);
+  c.lineTo(s * 0.04, -s * 0.54);
+  c.lineTo(-s * 0.04, -s * 0.24);
+  c.closePath();
+  fe(c, deep, s * 0.03);
+  // Cushioned two-up saddle + rear grab rail.
+  line(c, -s * 0.3, -s * 0.63, -s * 0.18, -s * 0.68, '#8f9aa3', s * 0.03);
+  box(c, -s * 0.26, -s * 0.66, s * 0.28, s * 0.11, s * 0.05, '#3a2f2a', s * 0.025);
+  // Front leg-shield apron tapering up to the steering neck.
+  c.beginPath();
+  c.moveTo(-s * 0.12, -s * 0.24);
+  c.quadraticCurveTo(-s * 0.18, -s * 0.48, -s * 0.06, -s * 0.78);
+  c.lineTo(s * 0.18, -s * 0.78);
+  c.quadraticCurveTo(s * 0.3, -s * 0.48, s * 0.24, -s * 0.24);
+  c.closePath();
+  fe(c, col, s * 0.035);
+  // Horn vents / trim on the front shield.
+  line(c, s * 0.06, -s * 0.64, s * 0.06, -s * 0.46, deep, s * 0.028);
+  // Front mudguard + front wheel with alloy hub.
+  c.beginPath();
+  c.arc(s * 0.07, -s * 0.2, s * 0.17, Math.PI * 1.08, Math.PI * 1.95);
+  c.closePath();
+  fe(c, col, s * 0.03);
+  disc(c, s * 0.07, -s * 0.14, s * 0.145, '#2a2422', s * 0.02);
+  disc(c, s * 0.07, -s * 0.14, s * 0.065, '#d7dde2', 0);
+  // Mirrors on stalks, handlebar grips, cowl, and warm round headlamp.
+  line(c, -s * 0.14, -s * 0.86, -s * 0.23, -s * 1.02, '#5c534a', s * 0.025);
+  line(c, s * 0.24, -s * 0.86, s * 0.33, -s * 1.02, '#5c534a', s * 0.025);
+  disc(c, -s * 0.25, -s * 1.04, s * 0.055, '#d7dde2', s * 0.02);
+  disc(c, s * 0.35, -s * 1.04, s * 0.055, '#d7dde2', s * 0.02);
+  line(c, -s * 0.24, -s * 0.84, s * 0.34, -s * 0.84, '#2a2422', s * 0.065);
+  box(c, -s * 0.1, -s * 0.92, s * 0.3, s * 0.15, s * 0.06, col, s * 0.03);
+  disc(c, s * 0.06, -s * 0.84, s * 0.075, '#fff3c4', s * 0.022, '#8f877c');
+  c.restore();
 }
 
 function clouds(c: Ctx, L: StreetLayout, v: Rect): void {
@@ -473,14 +511,46 @@ function verge(c: Ctx, L: StreetLayout, v: Rect, p: Palette): void {
   // A scooter parked on the grass by the bench, a bicycle by the lamp.
   parked(c, x0 + W * 0.48, gy + u * 1.75, u * 0.75, 0.2);
   parked(c, x0 + W * 0.56, gy + u * 1.8, u * 0.75, 0.75);
-  // Bougainvillea spilling over the wall: magenta clusters on dark green.
-  for (let x = x0 - u * 0.2; x < x1; x += u * 0.9) {
-    const j = hash01(Math.round(x * 10));
-    disc(c, x + u * 0.45, wallY - u * 0.02, u * (0.42 + j * 0.12), '#4f8a3a', u * 0.03);
-    for (let k = 0; k < 5; k++) {
-      const a = (k / 5) * Math.PI * 2 + j * 3;
-      disc(c, x + u * 0.45 + Math.cos(a) * u * 0.28, wallY - u * 0.05 + Math.sin(a) * u * 0.18, u * 0.12,
-        k % 2 === 0 ? '#e0569a' : '#f07ab4', u * 0.02, '#a8336d');
+  // Bougainvillea spilling organically over the brick planter wall: layered foliage, trailing vines, paper bracts.
+  let bx = x0 - u * 0.15;
+  let bi = 0;
+  while (bx < x1 + u * 0.3) {
+    const j1 = hash01(bi * 7 + 13);
+    const j2 = hash01(bi * 7 + 29);
+    const j3 = hash01(bi * 7 + 47);
+    const cx = bx + u * 0.38;
+    const drape = j2 > 0.38 ? u * (0.14 + j3 * 0.22) : 0;
+    // Trailing vine stems over the terracotta wall.
+    if (drape > 0) {
+      c.strokeStyle = '#386628';
+      c.lineWidth = u * 0.035;
+      c.beginPath();
+      c.moveTo(cx - u * 0.08, wallY);
+      c.quadraticCurveTo(cx - u * 0.18, wallY + drape * 0.7, cx - u * 0.1, wallY + drape + u * 0.14);
+      c.moveTo(cx + u * 0.12, wallY);
+      c.quadraticCurveTo(cx + u * 0.22, wallY + drape * 0.6, cx + u * 0.16, wallY + drape + u * 0.08);
+      c.stroke();
     }
+    // Layered asymmetric leaf mounds instead of uniform circles.
+    oval(c, cx - u * 0.18, wallY + u * 0.03, u * (0.28 + j1 * 0.1), u * 0.19, '#3e732d');
+    oval(c, cx + u * 0.16, wallY + drape * 0.45, u * (0.26 + j2 * 0.1), u * 0.2, '#4d8a39');
+    oval(c, cx, wallY - u * 0.05, u * (0.34 + j3 * 0.1), u * (0.22 + j1 * 0.06), '#5d9e45');
+    // Irregular 3-bract paper-flower sprays along the sunny crown and trailing tip.
+    const petals = j1 < 0.7 ? ['#d94386', '#f06da9', '#f79bc4'] : ['#e05263', '#f47b8a', '#ffd6dc'];
+    const sprays = 4 + Math.floor(j2 * 3);
+    for (let k = 0; k < sprays; k++) {
+      const h = hash01(bi * 31 + k * 11 + 5);
+      const hk = hash01(bi * 31 + k * 17 + 9);
+      const fx = cx + (h - 0.5) * u * 0.62;
+      const fy = wallY - u * 0.14 + hk * (u * 0.24 + drape * 0.75);
+      const pr = u * (0.065 + (k % 2) * 0.022);
+      const col = petals[k % petals.length];
+      disc(c, fx - pr * 0.55, fy + pr * 0.2, pr, col, 0);
+      disc(c, fx + pr * 0.55, fy + pr * 0.25, pr * 0.92, petals[(k + 1) % petals.length], 0);
+      disc(c, fx, fy - pr * 0.45, pr * 0.96, col, 0);
+      if (k % 2 === 0) disc(c, fx, fy + pr * 0.05, u * 0.022, '#fff6d6', 0);
+    }
+    bx += u * (0.68 + j1 * 0.34);
+    bi++;
   }
 }

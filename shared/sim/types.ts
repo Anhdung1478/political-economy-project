@@ -97,7 +97,7 @@ export interface RushPlayer {
   /** What went into cups handed to a customer (the staff's included); the rest of `bought` is leftover or waste. */
   handed: Stock;
   craft: CraftState;
-  staff: null | { progress: Tick };
+  staff: null | { progress: Tick; extra?: Tick[] };
   tally: {
     /** Paid by customers, before tax. */
     revenue: K; tax: K;

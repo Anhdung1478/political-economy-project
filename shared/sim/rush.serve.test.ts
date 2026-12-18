@@ -404,6 +404,21 @@ describe('the staff helper (§4 Nâng cấp, plan)', () => {
       { t: 100, type: 'customerLeave', customer: 0, outcome: 'gaveUp', emptyHanded: true },
     ]);
   });
+
+  it('up to 3 hired staff work in parallel on distinct waiting customers', () => {
+    const s = street([], [
+      cust(0, { arriveTick: 10, budget: 60, order: order('M', 'pearl') }),
+      cust(1, { arriveTick: 10, budget: 60, order: order('S', 'jelly') }),
+      cust(2, { arriveTick: 40, budget: 60, order: order('L', 'pudding') }),
+    ], { price: 30, staff: 3, stock: stock(3000, 5) });
+    const { events, state } = runTo(s, 200);
+    expect(ofType(events, 'customerServed').map(e => [e.t, e.customer, e.by])).toEqual([
+      [99, 0, 'staff'],
+      [99, 1, 'staff'],
+      [129, 2, 'staff'],
+    ]);
+    expect(state.player.tally).toMatchObject({ cups: 3, staffCups: 3, wrong: 0 });
+  });
 });
 
 describe('tax (§4 Thuế)', () => {

@@ -951,33 +951,42 @@ function hatOn(ctx: Ctx, tr: Traits, r: number, view: View): void {
     case 'helmet': {
       ctx.beginPath();
       ctx.arc(0, -r * 0.22, r * 1.18, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.quadraticCurveTo(0, -r * 0.12, -r * 1.18, -r * 0.29);
       ctx.closePath();
       fillEdge(ctx, tr.hatColor, tr.hatEdge);
-      // A lighter stripe over the crown, the rim, a visor side-on, the chin strap.
+      // Glossy crown highlight, dark brow trim, side peak, and jaw-hugging straps (never cutting across the mouth).
       ctx.beginPath();
-      ctx.arc(0, -r * 0.22, r * 0.9, Math.PI * 1.35, Math.PI * 1.65);
-      ctx.strokeStyle = 'rgba(255, 252, 247, 0.6)';
-      ctx.lineWidth = r * 0.16;
+      ctx.arc(0, -r * 0.24, r * 0.9, Math.PI * 1.32, Math.PI * 1.68);
+      ctx.strokeStyle = 'rgba(255, 252, 247, 0.62)';
+      ctx.lineWidth = r * 0.15;
       ctx.stroke();
       ctx.beginPath();
-      ctx.moveTo(-r * 1.12, -r * 0.25);
-      ctx.lineTo(r * 1.12, -r * 0.25);
+      ctx.moveTo(-r * 1.14, -r * 0.24);
+      ctx.quadraticCurveTo(0, -r * 0.15, r * 1.14, -r * 0.24);
       ctx.strokeStyle = tr.hatEdge;
-      ctx.lineWidth = r * 0.16;
+      ctx.lineWidth = r * 0.14;
       ctx.stroke();
       if (side) {
         ctx.beginPath();
-        ctx.moveTo(r * 0.85, -r * 0.32);
-        ctx.quadraticCurveTo(r * 1.5, -r * 0.34, r * 1.45, -r * 0.16);
-        ctx.lineTo(r * 0.9, -r * 0.16);
+        ctx.moveTo(r * 0.82, -r * 0.34);
+        ctx.quadraticCurveTo(r * 1.5, -r * 0.34, r * 1.46, -r * 0.15);
+        ctx.lineTo(r * 0.88, -r * 0.16);
         ctx.closePath();
-        fillEdge(ctx, shade(tr.hatColor, 0.7), tr.hatEdge);
-      }
-      if (view !== 'back') {
+        fillEdge(ctx, shade(tr.hatColor, 0.72), tr.hatEdge);
         ctx.beginPath();
-        ctx.moveTo(side ? -r * 0.15 : -r * 0.85, -r * 0.05);
-        ctx.quadraticCurveTo(side ? r * 0.2 : 0, r * 1.2, side ? r * 0.55 : r * 0.85, -r * 0.05);
-        ctx.strokeStyle = shade(tr.hatColor, 0.5);
+        ctx.moveTo(-r * 0.2, -r * 0.12);
+        ctx.lineTo(r * 0.12, r * 0.72);
+        ctx.lineTo(r * 0.42, -r * 0.14);
+        ctx.strokeStyle = shade(tr.hatColor, 0.45);
+        ctx.lineWidth = r * 0.065;
+        ctx.stroke();
+      } else if (view === 'front') {
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.98, -r * 0.12);
+        ctx.quadraticCurveTo(-r * 0.96, r * 0.42, -r * 0.68, r * 0.72);
+        ctx.moveTo(r * 0.98, -r * 0.12);
+        ctx.quadraticCurveTo(r * 0.96, r * 0.42, r * 0.68, r * 0.72);
+        ctx.strokeStyle = shade(tr.hatColor, 0.45);
         ctx.lineWidth = r * 0.07;
         ctx.stroke();
       }
@@ -1003,21 +1012,52 @@ function hatOn(ctx: Ctx, tr: Traits, r: number, view: View): void {
       return;
     }
     case 'cap': {
+      // Rounded 6-panel crown with top button + panel seam.
       ctx.beginPath();
-      ctx.arc(0, -r * 0.12, r * 1.1, Math.PI * 1.02, Math.PI * 1.98);
+      ctx.arc(0, -r * 0.15, r * 1.1, Math.PI * 1.01, Math.PI * 1.99);
+      ctx.quadraticCurveTo(0, -r * 0.06, -r * 1.1, -r * 0.18);
       ctx.closePath();
       fillEdge(ctx, tr.hatColor, tr.hatEdge);
       ctx.beginPath();
-      if (side) {
-        ctx.moveTo(r * 0.6, -r * 0.2);
-        ctx.quadraticCurveTo(r * 1.65, -r * 0.3, r * 1.6, -r * 0.08);
-        ctx.lineTo(r * 0.6, -r * 0.06);
-      } else if (view === 'front') {
-        ctx.ellipse(0, -r * 0.16, r * 0.95, r * 0.2, 0, 0, Math.PI * 2);
-      } else {
-        ctx.ellipse(0, -r * 0.16, r * 0.4, r * 0.08, 0, 0, Math.PI * 2);
+      ctx.moveTo(side ? -r * 0.1 : -r * 0.32, -r * 1.2);
+      ctx.quadraticCurveTo(side ? r * 0.35 : -r * 0.42, -r * 0.72, side ? r * 0.55 : -r * 0.38, -r * 0.2);
+      if (!side) {
+        ctx.moveTo(r * 0.32, -r * 1.2);
+        ctx.quadraticCurveTo(r * 0.42, -r * 0.72, r * 0.38, -r * 0.2);
       }
-      fillEdge(ctx, shade(tr.hatColor, 0.86), tr.hatEdge);
+      ctx.strokeStyle = shade(tr.hatColor, 0.82);
+      ctx.lineWidth = r * 0.05;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(0, -r * 1.24, r * 0.1, 0, Math.PI * 2);
+      fillEdge(ctx, shade(tr.hatColor, 0.8), tr.hatEdge);
+      if (side) {
+        ctx.beginPath();
+        ctx.moveTo(r * 0.55, -r * 0.25);
+        ctx.quadraticCurveTo(r * 1.66, -r * 0.3, r * 1.62, -r * 0.06);
+        ctx.quadraticCurveTo(r * 1.1, -r * 0.02, r * 0.52, -r * 0.1);
+        ctx.closePath();
+        fillEdge(ctx, shade(tr.hatColor, 0.8), tr.hatEdge);
+      } else if (view === 'front') {
+        // Curved front visor arching naturally over the forehead.
+        ctx.beginPath();
+        ctx.moveTo(-r * 1.08, -r * 0.1);
+        ctx.quadraticCurveTo(0, -r * 0.38, r * 1.08, -r * 0.1);
+        ctx.quadraticCurveTo(0, r * 0.06, -r * 1.08, -r * 0.1);
+        ctx.closePath();
+        fillEdge(ctx, shade(tr.hatColor, 0.78), tr.hatEdge);
+      } else {
+        // Back adjustment strap right along the lower rim (subtle tonal band, never a contrasting patch).
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.36, -r * 0.13);
+        ctx.quadraticCurveTo(0, -r * 0.09, r * 0.36, -r * 0.13);
+        ctx.strokeStyle = shade(tr.hatColor, 0.72);
+        ctx.lineWidth = r * 0.11;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.11, r * 0.065, 0, Math.PI * 2);
+        fillEdge(ctx, shade(tr.hatColor, 0.58), tr.hatEdge);
+      }
       return;
     }
     case 'bucket': {

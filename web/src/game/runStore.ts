@@ -1,7 +1,7 @@
 // The run as a state machine (spec §3, §10 "Lưu ván"): one pure reducer over every player intent, and saving and
 // loading the run on the device. No React, clock or DOM here; `useRun` drives it in real time.
 import { CONFIG, type SimConfig } from '../../../shared/sim/config';
-import { openDay, quickFill, validatePlan } from '../../../shared/sim/day';
+import { openDay, quickFill, upgradeMaxed, validatePlan } from '../../../shared/sim/day';
 import { finishRush, step } from '../../../shared/sim/rush';
 import { chooseCard, endRush, newRun, nextDay, score } from '../../../shared/sim/run';
 import type {
@@ -123,7 +123,7 @@ function apply(s: RunStoreState, i: Intent, cfg: SimConfig, onError: ErrorSink):
       if (!TOPPINGS.includes(i.id) || !isCount(i.count)) return null;
       return edit(s, { toppings: { ...s.planDraft.toppings, [i.id]: i.count } });
     case 'setUpgrade':
-      if (i.upgrade !== null && (!UPGRADES.includes(i.upgrade) || run.upgrades.includes(i.upgrade))) return null;
+      if (i.upgrade !== null && (!UPGRADES.includes(i.upgrade) || upgradeMaxed(run.upgrades, i.upgrade, cfg))) return null;
       return edit(s, { upgrade: i.upgrade });
     case 'quickFill': {
       if (!LEVELS.includes(i.level) || run.phase !== 'morning') return null;

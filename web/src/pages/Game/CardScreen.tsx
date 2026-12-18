@@ -308,7 +308,7 @@ export function CardView({ card, index, total, day, onChoose, inline }: CardView
               <div className="ccard__lines" id={`ccard-${card.id}-lines`}>
                 {card.lines.map((l, i) => (
                   <motion.p key={l} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: (inline ? 0.1 : 0.55) + i * 0.45, duration: 0.35 }}>
+                    transition={{ delay: (inline ? 0.08 : 0.24) + i * 0.22, duration: 0.28 }}>
                     {l}
                   </motion.p>
                 ))}
@@ -327,7 +327,7 @@ export function CardView({ card, index, total, day, onChoose, inline }: CardView
             <motion.button key={c} type="button" className={cx('choice', `choice--${c.toLowerCase()}`, gone === c && 'is-picked')}
               style={{ scale: c === 'A' ? btnA : btnB }}
               initial={reduced ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: inline ? 0.15 : 0.7 + (c === 'B' ? 0.08 : 0) }}
+              transition={{ delay: inline ? 0.12 : 0.34 + (c === 'B' ? 0.06 : 0), duration: 0.28 }}
               disabled={gone !== null} onClick={() => choose(c)}>
               <span className="choice__key" aria-hidden="true">{c === 'A' ? '←' : '→'}</span>
               <span className="choice__label">{o.label}</span>
@@ -345,5 +345,5 @@ export function CardScreen({ run, dispatch }: { run: RunState; dispatch: Dispatc
   const id = run.cards[run.cardIndex];
   const onChoose = useCallback((choice: Choice) => dispatch({ type: 'chooseCard', choice }), [dispatch]);
   if (id === undefined) return null;
-  return <CardView card={CARDS[id]} index={run.cardIndex} total={run.cards.length} day={run.day} onChoose={onChoose} />;
+  return <CardView key={`${run.day}-${run.cardIndex}-${id}`} card={CARDS[id]} index={run.cardIndex} total={run.cards.length} day={run.day} onChoose={onChoose} />;
 }

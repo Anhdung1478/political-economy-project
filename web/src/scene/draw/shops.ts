@@ -1394,24 +1394,36 @@ function floorProps(c: Ctx, g: Geo, l: ShopLook, p: Palette): void {
       }
       box(c, x + u * 0.25, mid + u * 0.5, u * 0.7, u * 0.32, u * 0.04, '#f3a6ad', u * 0.025);
       for (let k = 0; k < 4; k++) disc(c, x + u * 0.38 + k * u * 0.15, mid + u * 0.55, u * 0.06, '#fffcf7', u * 0.015, '#c9b8a6');
-      // Cushion and cat.
+      // Cushion and sleeping tabby cat.
       const cx = x + w - u * 0.75;
       const cy = mid + u * 0.55;
-      oval(c, cx, cy, u * 0.38, u * 0.16, '#f07ab4');
-      oval(c, cx, cy - u * 0.04, u * 0.3, u * 0.12, '#f7a3cc');
+      oval(c, cx, cy, u * 0.4, u * 0.17, '#e0569a');
+      oval(c, cx, cy - u * 0.04, u * 0.32, u * 0.13, '#f7a3cc');
       c.beginPath();
-      c.ellipse(cx, cy - u * 0.12, u * 0.22, u * 0.13, 0, 0, Math.PI * 2);
-      fe(c, '#e9a15a', u * 0.025, '#b9733a');
-      disc(c, cx + u * 0.15, cy - u * 0.16, u * 0.09, '#e9a15a', u * 0.02, '#b9733a');
-      poly(c, [cx + u * 0.1, cy - u * 0.22, cx + u * 0.12, cy - u * 0.3, cx + u * 0.16, cy - u * 0.24]);
-      fe(c, '#e9a15a', u * 0.015, '#b9733a');
-      line(c, cx + u * 0.12, cy - u * 0.15, cx + u * 0.18, cy - u * 0.15, '#7a4a2a', u * 0.015);
-      c.strokeStyle = '#b9733a';
-      c.lineWidth = u * 0.05;
+      c.ellipse(cx - u * 0.02, cy - u * 0.13, u * 0.22, u * 0.135, 0, 0, Math.PI * 2);
+      fe(c, '#e9a15a', u * 0.025, '#a8622c');
+      line(c, cx - u * 0.08, cy - u * 0.24, cx - u * 0.06, cy - u * 0.14, '#a8622c', u * 0.028);
+      line(c, cx - u * 0.01, cy - u * 0.25, cx + u * 0.01, cy - u * 0.15, '#a8622c', u * 0.028);
+      oval(c, cx + u * 0.12, cy - u * 0.06, u * 0.06, u * 0.035, '#fbe8cf');
+      // Cat head + ears + sleeping eye + curled tail.
+      poly(c, [cx + u * 0.08, cy - u * 0.22, cx + u * 0.1, cy - u * 0.32, cx + u * 0.16, cy - u * 0.24]);
+      fe(c, '#e9a15a', u * 0.018, '#a8622c');
+      poly(c, [cx + u * 0.16, cy - u * 0.23, cx + u * 0.21, cy - u * 0.31, cx + u * 0.23, cy - u * 0.21]);
+      fe(c, '#e9a15a', u * 0.018, '#a8622c');
+      disc(c, cx + u * 0.15, cy - u * 0.16, u * 0.1, '#e9a15a', u * 0.022, '#a8622c');
+      c.strokeStyle = '#6b3e1f';
+      c.lineWidth = u * 0.018;
       c.beginPath();
-      c.arc(cx - u * 0.05, cy - u * 0.05, u * 0.2, Math.PI * 0.5, Math.PI * 1.1);
+      c.arc(cx + u * 0.16, cy - u * 0.16, u * 0.035, 0.2, Math.PI - 0.2);
       c.stroke();
-      text(c, 'z', cx + u * 0.3, cy - u * 0.4, u * 0.14, 'rgba(110, 91, 77, 0.8)');
+      disc(c, cx + u * 0.2, cy - u * 0.14, u * 0.018, '#e06d88', 0);
+      c.strokeStyle = '#e9a15a';
+      c.lineWidth = u * 0.055;
+      c.beginPath();
+      c.arc(cx - u * 0.06, cy - u * 0.06, u * 0.19, Math.PI * 0.45, Math.PI * 1.15);
+      c.stroke();
+      text(c, 'z', cx + u * 0.28, cy - u * 0.36, u * 0.12, 'rgba(110, 91, 77, 0.78)');
+      text(c, 'z', cx + u * 0.35, cy - u * 0.46, u * 0.09, 'rgba(110, 91, 77, 0.58)');
       // A chalkboard leaning on the side wall.
       box(c, x + w - u * 0.6, mid - u * 0.45, u * 0.5, u * 0.55, u * 0.04, '#2f3a32', u * 0.04, '#8a5a36');
       text(c, 'Chào', x + w - u * 0.35, mid - u * 0.28, u * 0.12, '#fffcf7', { weight: 600 });

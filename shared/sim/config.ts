@@ -170,7 +170,7 @@ export const CONFIG = {
 
   /** §4 Nâng cấp. */
   upgrades: {
-    staff: { cost: 150 },
+    staff: { cost: 150, maxCount: 3 },
     machine: { cost: 80 },
     banner: { cost: 150, rep: 10 },
   },

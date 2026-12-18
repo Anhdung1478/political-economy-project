@@ -6,8 +6,9 @@ import { transition } from '../../game/runStore';
 import { gameAt } from '../Dev/gameAt';
 import { dayTitle, hudMoney } from './copy';
 import {
-  affordablePlan, averageHint, avgOrderMl, bulletinRows, clampPrice, cupsFromTea, entryNote, hintLine, issueText, newsLine, planIntents,
-  peekKeyAction, priceRange, ruleLines, samePlan, shelfOf, stepCount, stepTea, streetAverage, streetSummary,
+  affordablePlan, averageHint, avgOrderMl, bulletinKicker, bulletinRows, clampPrice, cupsFromTea, entryNote, hintLine, issueText,
+  newsLine, openingRows, planIntents, peekKeyAction, priceRange, ruleLines, samePlan, shelfOf, stepCount, stepTea, streetAverage,
+  streetSummary,
 } from './morning';
 import { morningStreet } from './street';
 
@@ -77,9 +78,11 @@ describe('planIntents', () => {
 });
 
 describe('bulletin', () => {
-  it('day 1: no table, the day-1 hint, the free-market rule', () => {
+  it('day 1: no yesterday table, opening neighbour survey, the day-1 hint, the free-market rule', () => {
     const b = morningBrief(gameAt(7, 1, 'morning').run);
     expect(bulletinRows(b)).toEqual([]);
+    expect(openingRows()).toHaveLength(5);
+    expect(bulletinKicker(b.theme, b.rules.cartel)).toContain('Thị trường tự do');
     expect(hintLine(b)).toMatch(/Ngày đầu/);
     expect(ruleLines(b)[0]).toMatch(/Chợ tự do/);
     expect(dayTitle(b.theme, b.rules)).toEqual({ kicker: 'Ngày 1', emoji: '👻', title: 'Khai trương' });

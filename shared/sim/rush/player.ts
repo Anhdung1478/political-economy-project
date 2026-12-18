@@ -4,7 +4,7 @@
 // works on a draft the caller owns (see `cloneRush`).
 import type { SimConfig } from '../config';
 import type { Action, InputReject, K, RushShop, RushState, SimEvent, Tick } from '../types';
-import { applyInput, canServe, dropCup, holds, orderPrice, orderTeaMl, payment, tickCraft } from './craft';
+import { applyInput, canServe, copyStock, dropCup, holds, orderPrice, orderTeaMl, payment, tickCraft } from './craft';
 import { leaveStreet, noteMissed, rescoreQueue, shopOf, siftQueue } from './street';
 
 const reject = (events: SimEvent[], t: Tick, action: Action['type'], why: InputReject): false => {
@@ -122,8 +122,12 @@ export function playerAction(d: RushState, a: Action, t: Tick, cfg: SimConfig, e
     case 'deliver':
       return deliver(d, ps, a.customer, t, cfg, events);
     case 'trash':
-      if (p.craft.cup === null) return reject(events, t, 'trash', 'noCup');
-      dropCup(p.craft);
+      if (p.craft.cup === null && !p.craft.buffer.some(b => b.k === 'size')) return reject(events, t, 'trash', 'noCup');
+      if (p.craft.cup === null) {
+        p.craft.buffer = [];
+      } else {
+        dropCup(p.craft);
+      }
       p.tally.trashed++;
       events.push({ t, type: 'cupTrashed' });
       return true;
@@ -133,20 +137,8 @@ export function playerAction(d: RushState, a: Action, t: Tick, cfg: SimConfig, e
   }
 }
 
-/**
- * The staff helper (§4, plan): a 90-tick clock that runs only while the queue holds someone the stock can serve who is
- * not held by the player's cup. When it completes, the first such customer in line gets a correct cup at full price
- * from the shop's stock, and the clock starts again from 0. Returns whether stock was taken.
- */
-function runStaff(d: RushState, staff: { progress: Tick }, t: Tick, cfg: SimConfig, events: SimEvent[]): boolean {
-  const ps = shopOf(d, 'player');
-  if (ps.queue.length === 0) return false;
-  const held = heldCustomer(d, ps, cfg);
+function serveByStaff(d: RushState, ps: RushShop, at: number, t: Tick, cfg: SimConfig, events: SimEvent[]): void {
   const stock = d.player.stock;
-  let at = 0;
-  while (at < ps.queue.length && (ps.queue[at] === held || !canServe(stock, d.customers[ps.queue[at]].order, cfg))) at++;
-  if (at === ps.queue.length || ++staff.progress < cfg.craft.staffTicks) return false;
-  staff.progress = 0;
   const id = ps.queue[at];
   ps.queue.splice(at, 1);
   const order = d.customers[id].order;
@@ -157,7 +149,59 @@ function runStaff(d: RushState, staff: { progress: Tick }, t: Tick, cfg: SimConf
   for (const k of order.toppings) d.player.handed.toppings[k]++;
   const full = orderPrice(ps.price, order, cfg);
   sell(d, ps, id, 'staff', true, full, full, t, events);
-  return true;
+}
+
+/**
+ * The staff helpers (§4, plan): each hired helper has a 90-tick clock that runs in parallel while the queue holds
+ * distinct customers the stock can serve who are not held by the player's cup. When a helper's clock completes, the
+ * first servable non-held customer in line gets a correct cup at full price from the shop's stock, and that helper's
+ * clock starts again from 0. Returns whether stock was taken.
+ */
+function runStaff(d: RushState, staff: { progress: Tick; extra?: Tick[] }, t: Tick, cfg: SimConfig,
+  events: SimEvent[]): boolean {
+  const ps = shopOf(d, 'player');
+  if (ps.queue.length === 0) return false;
+  const held = heldCustomer(d, ps, cfg);
+  const stock = d.player.stock;
+  if (staff.extra === undefined) {
+    let at = 0;
+    while (at < ps.queue.length && (ps.queue[at] === held || !canServe(stock, d.customers[ps.queue[at]].order, cfg))) at++;
+    if (at === ps.queue.length || ++staff.progress < cfg.craft.staffTicks) return false;
+    staff.progress = 0;
+    serveByStaff(d, ps, at, t, cfg, events);
+    return true;
+  }
+  const total = 1 + staff.extra.length;
+  const rem = copyStock(stock);
+  let available = 0;
+  for (let i = 0; i < ps.queue.length && available < total; i++) {
+    const id = ps.queue[i];
+    if (id === held) continue;
+    const order = d.customers[id].order;
+    if (!canServe(rem, order, cfg)) continue;
+    rem.teaMl -= orderTeaMl(order, cfg);
+    for (const k of order.toppings) rem.toppings[k]--;
+    available++;
+  }
+  if (available === 0) return false;
+  const clocks = [staff.progress, ...staff.extra].sort((a, b) => b - a);
+  let sold = false;
+  for (let i = 0; i < available; i++) {
+    if (++clocks[i] < cfg.craft.staffTicks) continue;
+    let at = 0;
+    while (at < ps.queue.length && (ps.queue[at] === held || !canServe(stock, d.customers[ps.queue[at]].order, cfg))) at++;
+    if (at === ps.queue.length) {
+      clocks[i] = cfg.craft.staffTicks - 1;
+      continue;
+    }
+    clocks[i] = 0;
+    serveByStaff(d, ps, at, t, cfg, events);
+    sold = true;
+  }
+  clocks.sort((a, b) => b - a);
+  staff.progress = clocks[0];
+  for (let i = 0; i < staff.extra.length; i++) staff.extra[i] = clocks[i + 1];
+  return sold;
 }
 
 /**

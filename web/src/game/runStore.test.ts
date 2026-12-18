@@ -88,10 +88,14 @@ describe('editing the draft plan', () => {
     for (const i of bad) expect(reduce(s, i)).toBe(s);
   });
 
-  it('ignores an upgrade the shop already owns', () => {
+  it('ignores an upgrade the shop has maxed out (machine/banner at 1, staff at 3)', () => {
     const s = fresh();
-    const owned: RunStoreState = { ...s, run: { ...s.run, upgrades: ['staff'] } };
-    expect(reduce(owned, { type: 'setUpgrade', upgrade: 'staff' })).toBe(owned);
+    const hasMachine: RunStoreState = { ...s, run: { ...s.run, upgrades: ['machine'] } };
+    expect(reduce(hasMachine, { type: 'setUpgrade', upgrade: 'machine' })).toBe(hasMachine);
+    const twoStaff: RunStoreState = { ...s, run: { ...s.run, upgrades: ['staff', 'staff'] } };
+    expect(reduce(twoStaff, { type: 'setUpgrade', upgrade: 'staff' }).planDraft.upgrade).toBe('staff');
+    const threeStaff: RunStoreState = { ...s, run: { ...s.run, upgrades: ['staff', 'staff', 'staff'] } };
+    expect(reduce(threeStaff, { type: 'setUpgrade', upgrade: 'staff' })).toBe(threeStaff);
   });
 
   it('ignores plan edits outside the morning', () => {

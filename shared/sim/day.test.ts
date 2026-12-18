@@ -24,13 +24,14 @@ const roundTrip = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 const playerOf = (rush: RushState) => rush.shops.find(s => s.id === 'player')!;
 
 describe('capacityEstimate', () => {
-  it('gives ~18 cups with no upgrade, ~21 with the machine and ~10 more with staff (§4 Nâng cấp)', () => {
+  it('gives ~18 cups with no upgrade, ~21 with the machine and ~10 more per staff (§4 Nâng cấp)', () => {
     const r = run();
     expect(capacityEstimate(r, plan(r))).toBe(18);
     expect(capacityEstimate(run({ upgrades: ['machine'] }), plan(r))).toBe(21);
     expect(capacityEstimate(r, plan(r, 'machine'))).toBe(21);
     expect(capacityEstimate(run({ upgrades: ['staff'] }), plan(r))).toBe(28);
     expect(capacityEstimate(r, plan(r, 'staff'))).toBe(28);
+    expect(capacityEstimate(run({ upgrades: ['staff', 'staff'] }), plan(r, 'staff'))).toBe(48);
     expect(capacityEstimate(run({ upgrades: ['machine'] }), plan(r, 'staff'))).toBe(31);
   });
 
@@ -206,10 +207,17 @@ describe('validatePlan', () => {
     expect(validatePlan(r, { ...r.plan, toppings: { pearl: 1, jelly: -1, pudding: 0 } })).toEqual(['negative']);
   });
 
-  it('sells each upgrade once (§4 Nâng cấp)', () => {
+  it('sells machine/banner once and staff up to 3 times at the same 150k price (§4 Nâng cấp)', () => {
     const r = run({ upgrades: ['machine'] });
     expect(validatePlan(r, plan(r, 'machine'))).toEqual(['upgradeOwned']);
     expect(validatePlan(r, plan(r, 'banner'))).toEqual([]);
+    for (let n = 0; n < 3; n++) {
+      const s = run({ cash: 500, upgrades: Array(n).fill('staff') });
+      expect(validatePlan(s, plan(s, 'staff'))).toEqual([]);
+      expect(planCost(s, plan(s, 'staff')).upgrade).toBe(150);
+    }
+    const full = run({ cash: 500, upgrades: ['staff', 'staff', 'staff'] });
+    expect(validatePlan(full, plan(full, 'staff'))).toEqual(['upgradeOwned']);
   });
 
   it('buys on credit down to −150k, no further (§4)', () => {

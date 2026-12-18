@@ -207,8 +207,26 @@
 .pchart__grid { stroke: var(--line); stroke-width: 1; }
 .pchart__y { font-size: 9px; fill: var(--ink-faint); text-anchor: end; font-weight: 600; }
 .pchart__x { font-size: 9px; fill: var(--ink-faint); font-weight: 600; }
-.pchart__line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.9; }
+.pchart__tick { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 3; }
+.pchart__line { fill: none; stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; opacity: 0.92; }
 .pchart__line.is-player { stroke-width: 4; opacity: 1; }
+.pchart__line.is-anim {
+  stroke-dasharray: 100; stroke-dashoffset: 100; opacity: 0;
+  animation: pchart-draw 0.85s ease-out var(--line-delay, 0s) forwards;
+}
+@keyframes pchart-draw {
+  15% { opacity: 0.95; }
+  to { stroke-dashoffset: 0; opacity: 0.95; }
+}
+.pchart__line.is-player.is-anim { animation-name: pchart-draw-player; }
+@keyframes pchart-draw-player {
+  15% { opacity: 1; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pchart__line.is-anim { stroke-dasharray: none; stroke-dashoffset: 0; opacity: 0.92; animation: none; }
+  .pchart__line.is-player.is-anim { opacity: 1; }
+}
 .pchart__ceiling { stroke: var(--strawberry); stroke-width: 1.5; stroke-dasharray: 5 4; }
 .pchart__ceiling-t { font-size: 9px; fill: var(--strawberry-deep); text-anchor: end; font-weight: 800; }
 .srows { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
@@ -373,7 +391,8 @@
 
 /* ================= Computer: a centred frame ================= */
 @media (min-width: 1100px) and (min-height: 620px) {
-  .cards { padding-top: calc(var(--frame-top) + 10px); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  .cards { inset: auto; top: 0; bottom: auto; padding-top: calc(var(--frame-top) + 10px);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr); column-gap: 28px; align-items: center;
     width: calc(var(--frame-w) / var(--s)); left: 50%; right: auto; transform: translateX(-50%) scale(var(--s)); transform-origin: top center;
     height: calc(100dvh / var(--s)); }

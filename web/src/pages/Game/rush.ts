@@ -121,7 +121,7 @@ export function projectCraft(craft: CraftState, stock: Stock, pending: readonly 
       c = r.craft;
       st = r.stock ?? st;
     } else if (a.type === 'trash') {
-      c = { cup: null, anim: null, buffer: [] };
+      c = c.cup === null && c.anim?.step === 'deliver' ? { ...c, buffer: [] } : { cup: null, anim: null, buffer: [] };
     } else if (a.type === 'deliver') {
       c = { cup: null, anim: { step: 'deliver', endsAt: t + cfg.craft.deliverTicks }, buffer: [] };
     }

@@ -3,7 +3,7 @@
 import { CONFIG, type SimConfig } from '../../../../shared/sim/config';
 import { validatePlan } from '../../../../shared/sim/day';
 import type {
-  BriefShopRow, MorningBrief, MorningPlan, PendingEffect, PlanIssue, RunState, ShopId, ToppingId,
+  AiShopId, BriefShopRow, MorningBrief, MorningPlan, PendingEffect, PlanIssue, RunState, ShopId, ThemeId, ToppingId,
 } from '../../../../shared/sim/types';
 import { fmtMoney, fmtMoneySigned, fmtNumber } from '../../game/format';
 import type { Intent } from '../../game/runStore';
@@ -75,6 +75,46 @@ export function shelfOf(plan: Pick<MorningPlan, 'teaMl' | 'toppings'>, maxBottle
 }
 
 // ── The bulletin ────────────────────────────────────────────────────────────────────────────────────────────────
+
+/** Editorial section kicker above the morning headline, by the day's theme. */
+export function bulletinKicker(theme: ThemeId, cartel: boolean): string {
+  if (cartel) return 'Thoả thuận ngầm trên phố';
+  switch (theme) {
+    case 'opening': return 'Số khai trương · Thị trường tự do';
+    case 'newShop': return 'Biến động mặt bằng · Quán mới nhập cuộc';
+    case 'priceCeiling': return 'Chỉ thị bình ổn giá của phường';
+    case 'tax': return 'Thông báo thu thuế xây dựng hạ tầng';
+    case 'rumor': return 'Tin khẩn · Khủng hoảng niềm tin & kiểm định';
+  }
+}
+
+export interface OpeningRow {
+  id: AiShopId;
+  name: string;
+  price: string;
+  trait: string;
+}
+
+const AI_TRAITS: Record<AiShopId, string> = {
+  giare: 'Chuyên phá giá rẻ',
+  cochap: 'Giữ một giá cố định',
+  batu: 'Quán quen lâu năm',
+  luotsong: 'Linh hoạt theo khách',
+  sinhvien: 'Đồ đầy, giá nhỉnh',
+  tapdoan: 'Chuỗi lớn sắp mở',
+};
+
+/** Day-1 survey of the neighbouring shops already open on the street (same prices shown on their street boards). */
+export function openingRows(cfg: SimConfig = CONFIG): OpeningRow[] {
+  const ids = (Object.keys(cfg.aiShops) as AiShopId[])
+    .filter(id => cfg.aiShops[id].firstDay <= 1 && cfg.aiShops[id].openPrice !== null);
+  return ids.map(id => ({
+    id,
+    name: SHOP_NAMES[id],
+    price: fmtMoney(cfg.aiShops[id].openPrice!),
+    trait: AI_TRAITS[id],
+  }));
+}
 
 /** The day's rules, one sentence each. */
 export function ruleLines(brief: MorningBrief, cfg: SimConfig = CONFIG): string[] {
@@ -240,7 +280,7 @@ export function issueText(issue: PlanIssue, ceiling: number | null, cfg: SimConf
     case 'teaStep': return `Trà nhập theo bước ${fmtNumber(cfg.supplies.teaStepMl)} ml.`;
     case 'toppingStep': return 'Topping nhập theo phần nguyên.';
     case 'negative': return 'Không nhập số âm được đâu.';
-    case 'upgradeOwned': return 'Món này quán đã có rồi.';
+    case 'upgradeOwned': return 'Món này quán đã sắm đủ tối đa rồi.';
     case 'credit':
       return `Vượt hạn mức mua chịu (tiền không được xuống dưới ${fmtMoney(cfg.run.creditFloor)}). `
         + (upgradePicked ? 'Bớt hàng hoặc bỏ nâng cấp.' : 'Bớt hàng đi một chút.');

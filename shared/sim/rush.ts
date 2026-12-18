@@ -26,7 +26,7 @@ export interface RushInput {
   /** Today's AI shops after `morningPrices`; a shop not listed is not on the street. */
   ai: readonly AiShopState[];
   player: {
-    price: K; tea: TeaGrade; stock: Stock; rep: number; machine: boolean; staff: boolean;
+    price: K; tea: TeaGrade; stock: Stock; rep: number; machine: boolean; staff: boolean | number;
     skimpDays: number; selfCertified: boolean;
   };
   /** Delivery-app customers for the player's shop, appended after the street customers. */
@@ -90,6 +90,7 @@ export function createRushWith(input: RushInput, customers: Customer[], cfg: Sim
   const shops = [...input.ai.map(s => aiShop(s, input.rules, cfg)), playerShop(input.player, input.rules, cfg)]
     .sort((a, b) => a.slot - b.slot);
   const p = input.player;
+  const nStaff = typeof p.staff === 'number' ? Math.max(0, Math.floor(p.staff)) : (p.staff ? 1 : 0);
   const state: RushState = {
     day: input.rules.day, tick: 0, done: false, rules: input.rules,
     customers, rt: customers.map(newRt),
@@ -100,7 +101,8 @@ export function createRushWith(input: RushInput, customers: Customer[], cfg: Sim
       brokeCartel: input.rules.cartel && p.price < cfg.cards.cartel.price,
       tea: p.tea, machine: p.machine, stock: copyStock(p.stock), bought: copyStock(p.stock),
       handed: { teaMl: 0, toppings: { pearl: 0, jelly: 0, pudding: 0 } },
-      craft: { cup: null, anim: null, buffer: [] }, staff: p.staff ? { progress: 0 } : null,
+      craft: { cup: null, anim: null, buffer: [] },
+      staff: nStaff <= 0 ? null : nStaff === 1 ? { progress: 0 } : { progress: 0, extra: Array<Tick>(nStaff - 1).fill(0) },
       tally: { revenue: 0, tax: 0, cups: 0, wrong: 0, staffCups: 0, walkouts: 0, missedNoStock: 0, trashed: 0 },
     },
     street: { eligible: 0, emptyHanded: 0, taxFund: 0 },
@@ -117,7 +119,10 @@ export function createRush(input: RushInput, cfg: SimConfig = CONFIG): StepResul
 }
 
 function clonePlayer(p: RushPlayer): RushPlayer {
-  return { ...p, stock: copyStock(p.stock), handed: copyStock(p.handed), craft: copyCraft(p.craft), staff: p.staff && { ...p.staff }, tally: { ...p.tally } };
+  const staff = p.staff === null ? null
+    : p.staff.extra === undefined ? { progress: p.staff.progress }
+    : { progress: p.staff.progress, extra: [...p.staff.extra] };
+  return { ...p, stock: copyStock(p.stock), handed: copyStock(p.handed), craft: copyCraft(p.craft), staff, tally: { ...p.tally } };
 }
 
 /**

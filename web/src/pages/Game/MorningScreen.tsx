@@ -10,7 +10,7 @@ import {
   useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent,
 } from 'react';
 import { CONFIG } from '../../../../shared/sim/config';
-import { capacityEstimate, morningBrief, planCost, validatePlan } from '../../../../shared/sim/day';
+import { capacityEstimate, morningBrief, planCost, staffCount, upgradeMaxed, validatePlan } from '../../../../shared/sim/day';
 import type {
   MorningPlan, PlanIssue, RunState, TeaGrade, ToppingId, UpgradeId,
 } from '../../../../shared/sim/types';
@@ -24,8 +24,9 @@ import {
 import { Stepper } from './controls';
 import { DeliveryVan, Shelf } from './MorningArt';
 import {
-  ISSUE_FIELD, affordablePlan, averageHint, bulletinRows, clampPrice, entryNote, hintLine, issueText, newsLine, peekKeyAction,
-  planIntents, priceRange, ruleLines, samePlan, stepCount, stepTea, streetSummary, type Entrant,
+  ISSUE_FIELD, affordablePlan, averageHint, bulletinKicker, bulletinRows, clampPrice, entryNote, hintLine, issueText, newsLine,
+  openingRows, peekKeyAction, planIntents, priceRange, ruleLines, samePlan, stepCount, stepTea, streetAverage, streetSummary,
+  type Entrant,
 } from './morning';
 
 /** Pause after the last edit before the draft is saved. */
@@ -174,8 +175,12 @@ export function MorningScreen({ run, planDraft, dispatch, entrants, focusPrice }
 
   const range = priceRange(brief.rules.ceiling);
   const title = dayTitle(brief.theme, brief.rules);
+  const kicker = bulletinKicker(brief.theme, brief.rules.cartel);
+  const rules = ruleLines(brief);
   const rows = bulletinRows(brief);
+  const neighbours = useMemo(() => (rows.length === 0 ? openingRows() : []), [rows.length]);
   const summary = streetSummary(brief);
+  const streetAvg = streetAverage(brief);
   const note = entryNote(brief, entrants);
   const average = averageHint(brief);
   const upgradePicked = local.upgrade !== null;
@@ -189,50 +194,92 @@ export function MorningScreen({ run, planDraft, dispatch, entrants, focusPrice }
       <div className="morning__body" ref={body} inert={peek} onScroll={() => cue && setCue(false)}>
         <section className="morning__news panel scrolly" aria-labelledby="news-title">
           <header className="news__mast">
-            <span>Bản tin phường</span>
-            <span className="news__mast-day">Sáng ngày {brief.day}</span>
+            <div className="news__brand">
+              <span className="news__pub">Tờ tin phường</span>
+              <span className="news__place">Phố Trà Sữa</span>
+            </div>
+            <span className="news__folio">
+              <b>Số 0{brief.day}/{CONFIG.run.dayCount}</b>
+              <span className="news__mast-day">Sáng ngày {brief.day}</span>
+            </span>
           </header>
-          <h2 id="news-title" className="news__headline">{title.title}</h2>
-          <ul className="news__rules">
-            {ruleLines(brief).map(l => <li key={l}>{l}</li>)}
-          </ul>
-          {note !== null && <p className="news__entry" role="note">{note}</p>}
-          {brief.news.length > 0 && (
-            <ul className="news__mail" aria-label="Chuyện hôm trước">
-              {brief.news.map((n, i) => {
-                const line = newsLine(n);
-                return (
-                  <li key={i}>
-                    <span>
-                      {line.text}{' '}
-                      {line.effects.map(e => (
-                        <b key={e} className={cx('fx', e.startsWith('−') ? 'fx--bad' : 'fx--good')}>{e}</b>
-                      ))}
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
+
+          <div className="news__lead">
+            <p className="news__kicker">{kicker}</p>
+            <h2 id="news-title" className="news__headline">{title.title}</h2>
+            {rules.length === 1 ? (
+              <p className="news__deck">{rules[0]}</p>
+            ) : (
+              <ul className="news__rules">
+                {rules.map(l => <li key={l}>{l}</li>)}
+              </ul>
+            )}
+          </div>
+
+          {note !== null && (
+            <div className="news__dispatch" role="note">
+              <span className="news__dispatch-tag">Tin đầu giờ</span>
+              <p>{note}</p>
+            </div>
           )}
+
+          {brief.news.length > 0 && (
+            <div className="news__section">
+              <h3 className="news__sec-head">Dư âm chiều qua</h3>
+              <ul className="news__mail" aria-label="Chuyện hôm trước">
+                {brief.news.map((n, i) => {
+                  const line = newsLine(n);
+                  return (
+                    <li key={i} className="news__mail-row">
+                      <span className="news__mail-txt">{line.text}</span>
+                      {line.effects.length > 0 && (
+                        <span className="news__mail-fx">
+                          {line.effects.map(e => (
+                            <b key={e} className={cx('news__delta', e.startsWith('−') ? 'fx--bad' : 'fx--good')}>{e}</b>
+                          ))}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
           {rows.length > 0 ? (
             <div className="street">
               <button type="button" className="street__toggle" aria-expanded={tableOpen} aria-controls={tableId}
                 onClick={() => setTableOpen(o => !o)}>
-                <b>Phố hôm qua chốt giá</b>
+                <span className="street__head">
+                  <b>Sổ chốt giá chiều qua</b>
+                  {streetAvg !== null && tableOpen && <small>TB phố {fmtMoney(streetAvg)}</small>}
+                </span>
                 {!tableOpen && summary !== null && <span className="street__sum">{summary}</span>}
                 <span className="street__chev" aria-hidden="true">▾</span>
               </button>
               {tableOpen && (
                 <table className="news__table" id={tableId}>
                   <colgroup><col /><col className="c-num" /><col className="c-num" /><col className="c-note" /></colgroup>
-                  <thead><tr><th scope="col">Quán</th><th scope="col">Giá</th><th scope="col">Bán</th><th scope="col"><span className="sr-only">Ghi chú</span></th></tr></thead>
+                  <thead>
+                    <tr>
+                      <th scope="col">Quán</th>
+                      <th scope="col" className="is-right">Giá chốt</th>
+                      <th scope="col" className="is-right">Đã bán</th>
+                      <th scope="col" className="is-right">Tình trạng</th>
+                    </tr>
+                  </thead>
                   <tbody>
                     {rows.map(r => (
                       <tr key={r.id} className={cx(r.you && 'is-you', r.dim && 'is-dim')}>
-                        <th scope="row">{r.name}</th>
+                        <th scope="row">
+                          {r.you && <span className="news__you-mark" aria-hidden="true">▸</span>}
+                          {r.name}
+                        </th>
                         <td className="num">{r.price}</td>
                         <td className="num">{r.sold}</td>
-                        <td>{r.note && <span className={cx('tag', `tag--${r.note.tone}`)}>{r.note.text}</span>}</td>
+                        <td className="news__cell-note">
+                          {r.note ? <span className={cx('news__stamp', `news__stamp--${r.note.tone}`)}>{r.note.text}</span> : '—'}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -240,7 +287,40 @@ export function MorningScreen({ run, planDraft, dispatch, entrants, focusPrice }
               )}
             </div>
           ) : (
-            <p className="news__first">Phố vừa mở hàng, chưa ai có số hôm qua. Bà Tư bảo giá phố quanh quanh {fmtMoney(CONFIG.morning.defaultPrice)}.</p>
+            <div className="street street--opening">
+              <p className="news__first">
+                Phố bắt đầu mở hàng (~<b>{CONFIG.customers.base} khách</b> ghé trưa nay). Bà Tư nhắn giá mặt bằng quanh <b>{fmtMoney(CONFIG.morning.defaultPrice)}</b>/ly M.
+              </p>
+              <button type="button" className="street__toggle" aria-expanded={tableOpen} aria-controls={tableId}
+                onClick={() => setTableOpen(o => !o)}>
+                <span className="street__head">
+                  <b>Khảo sát {neighbours.length} quán cùng phố</b>
+                </span>
+                {!tableOpen && <span className="street__sum">28k – 34k · xem bảng giá treo</span>}
+                <span className="street__chev" aria-hidden="true">▾</span>
+              </button>
+              {tableOpen && (
+                <table className="news__table news__table--survey" id={tableId}>
+                  <colgroup><col /><col className="c-num" /><col className="c-trait" /></colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col">Hàng xóm</th>
+                      <th scope="col" className="is-right">Giá mở</th>
+                      <th scope="col" className="is-right">Phong cách</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {neighbours.map(n => (
+                      <tr key={n.id}>
+                        <th scope="row">{n.name}</th>
+                        <td className="num">{n.price}</td>
+                        <td className="news__trait">{n.trait}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           )}
         </section>
 
@@ -323,17 +403,24 @@ export function MorningScreen({ run, planDraft, dispatch, entrants, focusPrice }
             <legend className="block__title">Nâng cấp <small>tối đa 1 món mỗi sáng</small></legend>
             <div className="upgrades">
               {UPGRADES.map(u => {
-                const owned = run.upgrades.includes(u);
+                const owned = upgradeMaxed(run.upgrades, u);
                 const on = local.upgrade === u;
+                const hired = u === 'staff' ? staffCount(run.upgrades) : 0;
+                const maxStaff = CONFIG.upgrades.staff.maxCount;
                 return (
                   <button key={u} type="button" aria-pressed={on} disabled={owned} title={upgradeLine(u)}
                     className={cx('upgrade', on && 'is-on', owned && 'is-owned')}
                     onClick={() => edit({ upgrade: on ? null : u })}>
                     <span className="upgrade__icon" aria-hidden="true">{UPGRADE_ICONS[u]}</span>
-                    <b>{UPGRADE_NAMES[u]}</b>
+                    <b>
+                      {UPGRADE_NAMES[u]}
+                      {u === 'staff' && <span className="upgrade__count"> {hired + (on ? 1 : 0)}/{maxStaff}</span>}
+                    </b>
                     <small className="upgrade__long">{upgradeLine(u)}</small>
                     <small className="upgrade__short">{upgradeShort(u)}</small>
-                    <span className="upgrade__price">{owned ? 'Đã có' : fmtMoney(CONFIG.upgrades[u].cost)}</span>
+                    <span className="upgrade__price">
+                      {owned ? (u === 'staff' ? `Đủ ${maxStaff}/${maxStaff}` : 'Đã có') : fmtMoney(CONFIG.upgrades[u].cost)}
+                    </span>
                   </button>
                 );
               })}

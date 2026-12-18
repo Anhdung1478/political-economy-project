@@ -27,7 +27,7 @@ export const UPGRADE_ICONS: Record<UpgradeId, string> = { staff: '🙋', machine
 /** What an upgrade does, in a short line (numbers from the config). */
 export function upgradeLine(id: UpgradeId, cfg: SimConfig = CONFIG): string {
   switch (id) {
-    case 'staff': return `Phụ pha song song, cứ ${cfg.craft.staffTicks / 10} giây một ly đúng món`;
+    case 'staff': return `Phụ pha song song (${cfg.craft.staffTicks / 10}s/ly đúng món, tối đa ${cfg.upgrades.staff.maxCount} người)`;
     case 'machine': return 'Rót trà nhanh gấp đôi';
     case 'banner': return `+${cfg.upgrades.banner.rep} uy tín ngay khi treo`;
   }

@@ -502,7 +502,7 @@ function drawSite(rc: RenderContext, live: Live): void {
   const s = rc.sprites.peek(L, LAYER.site, rect, rc.grid, 1)
     ?? rc.sprites.get(L, LAYER.site, rect, rc.grid, 1, c => paintSite(c, u, site));
   blit(ctx, s, rc.grid);
-  // The mixer turning and the worker's hammer.
+  // The concrete mixer drum turning and the worker's hammer hitting the kerb block.
   const { x, y, k } = site;
   const sec = rc.wall / 1000;
   const calm = rc.reducedMotion;
@@ -510,19 +510,28 @@ function drawSite(rc: RenderContext, live: Live): void {
   ctx.translate(x, y);
   ctx.scale(k, k);
   ctx.save();
-  ctx.translate(-u * 0.78, -u * 0.55);
-  ctx.rotate(-0.35);
+  ctx.translate(-u * 0.78, -u * 0.56);
+  ctx.rotate(-0.42);
+  // Pear/cone-shaped cement mixer drum with reinforced belly band and dark open mouth.
   ctx.beginPath();
-  ctx.ellipse(0, 0, u * 0.28, u * 0.2, 0, 0, Math.PI * 2);
+  ctx.moveTo(-u * 0.26, -u * 0.14);
+  ctx.quadraticCurveTo(-u * 0.34, 0, -u * 0.26, u * 0.14);
+  ctx.lineTo(u * 0.04, u * 0.22);
+  ctx.lineTo(u * 0.28, u * 0.12);
+  ctx.lineTo(u * 0.28, -u * 0.12);
+  ctx.lineTo(u * 0.04, -u * 0.22);
+  ctx.closePath();
   fe(ctx, '#f08a3a', u * 0.03);
+  line(ctx, 0, -u * 0.21, 0, u * 0.21, '#c96a24', u * 0.04);
+  oval(ctx, u * 0.28, 0, u * 0.045, u * 0.115, '#4a3d35');
   ctx.strokeStyle = '#b8601f';
-  ctx.lineWidth = u * 0.04;
+  ctx.lineWidth = u * 0.03;
   const turn = calm ? 0 : sec * 3;
   ctx.beginPath();
   for (let i = 0; i < 3; i++) {
     const q = Math.sin(turn + (i * Math.PI * 2) / 3);
-    ctx.moveTo(q * u * 0.23, -u * 0.17);
-    ctx.lineTo(q * u * 0.18, u * 0.17);
+    ctx.moveTo(-u * 0.18, q * u * 0.13);
+    ctx.lineTo(u * 0.2, q * u * 0.1);
   }
   ctx.stroke();
   ctx.restore();
@@ -542,8 +551,8 @@ function drawSite(rc: RenderContext, live: Live): void {
   drawCharacterAt(ctx, tr, wx, wy, u * 0.95, -1, 'side', m.pose, sk, m.fx, null);
   const hx = wx - sk.hand0.x * u * 0.95;
   const hy = wy + sk.hand0.y * u * 0.95;
-  line(ctx, hx, hy, hx - u * 0.12, hy - u * 0.14, '#8a5a36', u * 0.04);
-  box(ctx, hx - u * 0.2, hy - u * 0.22, u * 0.16, u * 0.08, u * 0.02, '#6e665c', 0);
+  line(ctx, hx, hy, hx - u * 0.14, hy - u * 0.14, '#8a5a36', u * 0.038);
+  box(ctx, hx - u * 0.23, hy - u * 0.21, u * 0.17, u * 0.085, u * 0.025, '#5c6670', u * 0.02);
   ctx.restore();
   const pool = particlesOf(rc);
   if (pool !== null && hit > 0.97 && rc.wall - live.sitePuffAt > 300) {
@@ -552,7 +561,7 @@ function drawSite(rc: RenderContext, live: Live): void {
   }
 }
 
-/** The site: dug-up paving, sand, cement bags, rebar, barriers around the anchor; the big board on its two posts. */
+/** The site: dug-up paving, sand, cement bags, rebar footing, barriers around the anchor; the big board on its posts. */
 function paintSite(c: Ctx, u: number, s: Site): void {
   // The board first (it stands behind the works): two posts down to the anchor's row, blue, two lines.
   const bl = s.bx - s.bw / 2;
@@ -568,19 +577,38 @@ function paintSite(c: Ctx, u: number, s: Site): void {
   c.translate(s.x, s.y);
   c.scale(s.k, s.k);
   c.fillStyle = '#c9ab82';
-  rr(c, -u * 1.15, -u * 0.25, u * 1.6, u * 0.5, u * 0.15);
+  rr(c, -u * 1.18, -u * 0.26, u * 1.66, u * 0.52, u * 0.15);
   c.fill();
+  // Sand mound on the right.
   c.beginPath();
-  c.ellipse(u * 0.25, u * 0.05, u * 0.32, u * 0.22, 0, Math.PI, 0);
+  c.ellipse(u * 0.26, u * 0.05, u * 0.32, u * 0.22, 0, Math.PI, 0);
   c.closePath();
   fe(c, '#e6c98f', u * 0.03);
-  for (let i = 0; i < 3; i++) box(c, -u * 0.62 + (i % 2) * u * 0.16, u * 0.1 - Math.floor(i / 2) * u * 0.12, u * 0.28, u * 0.13, u * 0.04, '#e9e4dc', u * 0.02, '#a59e96');
-  for (let i = 0; i < 3; i++) line(c, -u * 1.1 + i * u * 0.07, -u * 0.95, -u * 1.04 + i * u * 0.07, -u * 0.05, '#8a5a3a', u * 0.025);
-  // The mixer's stand and wheels (the drum turns live).
-  line(c, -u * 0.92, -u * 0.25, -u * 0.78, -u * 0.55, '#6e665c', u * 0.05);
-  line(c, -u * 0.64, -u * 0.25, -u * 0.78, -u * 0.55, '#6e665c', u * 0.05);
-  disc(c, -u * 0.92, -u * 0.2, u * 0.06, '#3a2f2a');
-  disc(c, -u * 0.64, -u * 0.2, u * 0.06, '#3a2f2a');
+  // Concrete footing + rebar starter bars for the bus shelter column.
+  box(c, -u * 1.16, -u * 0.16, u * 0.26, u * 0.16, u * 0.03, '#b8b0a6', u * 0.025, '#7a7269');
+  for (let i = 0; i < 3; i++) {
+    const rx = -u * 1.1 + i * u * 0.07;
+    line(c, rx, -u * 0.82, rx + u * 0.02, -u * 0.14, '#7d5236', u * 0.026);
+  }
+  line(c, -u * 1.11, -u * 0.56, -u * 0.94, -u * 0.56, '#5c534a', u * 0.02);
+  line(c, -u * 1.1, -u * 0.34, -u * 0.93, -u * 0.34, '#5c534a', u * 0.02);
+  // Kerb block + timber form where the worker hammers.
+  box(c, -u * 0.44, -u * 0.12, u * 0.24, u * 0.14, u * 0.025, '#d9d2c8', u * 0.025, '#8f877c');
+  line(c, -u * 0.32, -u * 0.22, -u * 0.32, -u * 0.1, '#8a5a36', u * 0.035);
+  // Cement bags with red stripe.
+  for (let i = 0; i < 3; i++) {
+    const cx = -u * 0.66 + (i % 2) * u * 0.16;
+    const cy = u * 0.1 - Math.floor(i / 2) * u * 0.12;
+    box(c, cx, cy, u * 0.28, u * 0.13, u * 0.04, '#e9e4dc', u * 0.02, '#a59e96');
+    c.fillStyle = '#c0323e';
+    c.fillRect(cx + u * 0.06, cy + u * 0.05, u * 0.16, u * 0.03);
+  }
+  // The mixer's steel A-frame yoke and rubber wheels (the drum turns live above it).
+  line(c, -u * 0.94, -u * 0.2, -u * 0.78, -u * 0.56, '#5c6670', u * 0.05);
+  line(c, -u * 0.62, -u * 0.2, -u * 0.78, -u * 0.56, '#5c6670', u * 0.05);
+  line(c, -u * 0.96, -u * 0.22, -u * 0.58, -u * 0.22, '#5c6670', u * 0.038);
+  wheel(c, -u * 0.92, -u * 0.18, u * 0.075);
+  wheel(c, -u * 0.64, -u * 0.18, u * 0.075);
   // Barriers in front.
   for (const bx of [-u * 1.2, 0]) {
     box(c, bx, 0, u * 0.5, u * 0.18, u * 0.03, '#fffcf7', u * 0.02, '#c0323e');
@@ -660,18 +688,18 @@ function drawOfficer(rc: RenderContext, live: Live): void {
     input.side = true;
     clipPose(m.pose, 'walk', input);
   } else {
-    // At a shop: turned to it, clipboard up, writing.
+    // At a shop: turned to it, clipboard held at chest/side so his face stays clear while writing.
     view = w.y < (L.road.y0 + L.road.y1) / 2 ? 'back' : 'front';
     input.side = false;
     clipPose(m.pose, 'idle', input);
     const scribble = rc.reducedMotion ? 0 : Math.sin(sec * 11) * 0.08;
-    m.pose.a0 = 0.9;
-    m.pose.e0 = 1.5;
-    m.pose.x0 = 0.05;
-    m.pose.a1 = 0.75 + scribble;
-    m.pose.e1 = 1.55;
-    m.pose.x1 = 0.02;
-    m.pose.nod = 0.25;
+    m.pose.a0 = 0.48;
+    m.pose.e0 = 0.95;
+    m.pose.x0 = 0.34;
+    m.pose.a1 = 0.52 + scribble;
+    m.pose.e1 = 1.22;
+    m.pose.x1 = -0.06;
+    m.pose.nod = 0.14;
   }
   const sk = solve(m.pose, tr.dims, view, m.sk);
   m.fx.mood = w.walking ? 'neutral' : 'focus';
@@ -681,10 +709,20 @@ function drawOfficer(rc: RenderContext, live: Live): void {
   const hx = w.x + w.facing * sk.hand0.x * u;
   const hy = w.y + sk.hand0.y * u;
   if (view !== 'back') {
-    // The clipboard in his hand.
-    box(ctx, hx - u * 0.1, hy - u * 0.16, u * 0.2, u * 0.25, u * 0.02, '#c9a27a', u * 0.015);
+    // The clipboard held low enough to never cover his face, with paper, metal clip and pen.
+    const cx = hx - u * 0.09;
+    const cy = hy - u * 0.06;
+    box(ctx, cx, cy, u * 0.2, u * 0.25, u * 0.022, '#c99a6a', u * 0.018);
     ctx.fillStyle = '#fffcf7';
-    ctx.fillRect(hx - u * 0.07, hy - u * 0.12, u * 0.14, u * 0.18);
+    ctx.fillRect(cx + u * 0.026, cy + u * 0.035, u * 0.148, u * 0.185);
+    box(ctx, cx + u * 0.06, cy - u * 0.012, u * 0.08, u * 0.036, u * 0.01, '#9aa6b2', u * 0.012);
+    line(ctx, cx + u * 0.045, cy + u * 0.08, cx + u * 0.145, cy + u * 0.08, '#b8b0a6', u * 0.014);
+    line(ctx, cx + u * 0.045, cy + u * 0.12, cx + u * 0.13, cy + u * 0.12, '#b8b0a6', u * 0.014);
+    if (!w.walking) {
+      const px = w.x + w.facing * sk.hand1.x * u;
+      const py = w.y + sk.hand1.y * u;
+      line(ctx, px, py, cx + u * 0.11, cy + u * 0.11, '#2f6fb3', u * 0.022);
+    }
   }
   if (w.walking) {
     live.paid = -1;
@@ -741,16 +779,35 @@ function drawBus(rc: RenderContext, live: Live): void {
   const bob = rc.reducedMotion || s.phase === 'stop' ? 0 : Math.sin(rc.wall / 90) * u * 0.012;
   shadow(ctx, x + len / 2, ground, len * 0.52, u * 0.12, 0.2);
   ctx.translate(0, bob);
-  // Body: matcha green with a cream band, rounded front at the right.
-  box(ctx, x, y, len, h - u * 0.14, u * 0.22, '#5b8f3e', u * 0.04);
+  // Body: matcha green city bus with sloped front nose, roof AC pod, cream band, bumpers and wheel arches.
+  box(ctx, x + u * 0.35, y - u * 0.07, u * 0.95, u * 0.09, u * 0.04, '#e9e4dc', u * 0.025, '#8f9aa3');
+  ctx.beginPath();
+  ctx.moveTo(x + u * 0.18, y);
+  ctx.lineTo(x + len - u * 0.32, y);
+  ctx.quadraticCurveTo(x + len - u * 0.12, y, x + len - u * 0.06, y + u * 0.24);
+  ctx.lineTo(x + len, y + u * 0.74);
+  ctx.lineTo(x + len, y + h - u * 0.2);
+  ctx.quadraticCurveTo(x + len, y + h - u * 0.12, x + len - u * 0.1, y + h - u * 0.12);
+  ctx.lineTo(x + u * 0.12, y + h - u * 0.12);
+  ctx.quadraticCurveTo(x, y + h - u * 0.12, x, y + h - u * 0.24);
+  ctx.lineTo(x, y + u * 0.18);
+  ctx.quadraticCurveTo(x, y, x + u * 0.18, y);
+  ctx.closePath();
+  fe(ctx, '#5b8f3e', u * 0.04);
   ctx.fillStyle = '#f6e7d2';
-  ctx.fillRect(x + u * 0.05, y + h * 0.56, len - u * 0.1, u * 0.18);
-  // Windows with passengers.
+  ctx.fillRect(x + u * 0.04, y + h * 0.56, len - u * 0.08, u * 0.18);
+  ctx.fillStyle = '#3f6929';
+  ctx.fillRect(x + u * 0.04, y + h * 0.74, len - u * 0.08, u * 0.08);
+  // Windows with passengers inside a dark window band.
   const wy = y + u * 0.18;
+  box(ctx, x + u * 0.14, wy - u * 0.03, (len - u * 0.75) + u * 0.04, u * 0.48, u * 0.07, '#2d3b32', 0);
   const n = 5;
   for (let i = 0; i < n; i++) {
     const wx = x + u * 0.18 + i * (len - u * 0.75) / n;
-    box(ctx, wx, wy, (len - u * 0.75) / n - u * 0.08, u * 0.42, u * 0.06, '#a8cfe0', 0);
+    const ww = (len - u * 0.75) / n - u * 0.08;
+    box(ctx, wx, wy, ww, u * 0.42, u * 0.05, '#a8cfe0', 0);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.fillRect(wx + u * 0.04, wy + u * 0.04, ww * 0.22, u * 0.32);
     if (hash01(i + 3) < 0.75) {
       const hx = wx + u * 0.2;
       disc(ctx, hx, wy + u * 0.3, u * 0.11, SKIN_TONES[i % 3], 0);
@@ -761,9 +818,23 @@ function drawBus(rc: RenderContext, live: Live): void {
       box(ctx, hx - u * 0.13, wy + u * 0.38, u * 0.26, u * 0.06, u * 0.03, SHIRTS[i % SHIRTS.length], 0);
     }
   }
-  box(ctx, x + len - u * 0.5, wy, u * 0.4, u * 0.55, u * 0.1, '#bfe0ec', 0);
-  box(ctx, x + u * 0.4, y - u * 0.02, u * 1.3, u * 0.16, u * 0.04, '#2a1d15', 0);
-  text(ctx, '09 · PHỐ TRÀ SỮA', x + u * 1.05, y + u * 0.06, u * 0.11, '#ffd23f', { maxW: u * 1.2 });
+  // Curved front windshield + side mirror + LED route sign.
+  ctx.beginPath();
+  ctx.moveTo(x + len - u * 0.48, wy);
+  ctx.lineTo(x + len - u * 0.1, wy);
+  ctx.lineTo(x + len - u * 0.02, wy + u * 0.54);
+  ctx.lineTo(x + len - u * 0.48, wy + u * 0.54);
+  ctx.closePath();
+  fe(ctx, '#bfe0ec', u * 0.025, '#2d3b32');
+  line(ctx, x + len - u * 0.04, wy + u * 0.06, x + len + u * 0.08, wy + u * 0.16, '#2a2422', u * 0.028);
+  box(ctx, x + len + u * 0.05, wy + u * 0.14, u * 0.06, u * 0.12, u * 0.02, '#2a2422', 0);
+  box(ctx, x + u * 1.45, y + u * 0.02, u * 1.32, u * 0.15, u * 0.04, '#2a1d15', 0);
+  text(ctx, '09 · PHỐ TRÀ SỮA', x + u * 2.11, y + u * 0.095, u * 0.105, '#ffd23f', { maxW: u * 1.24 });
+  // Headlight, taillight and bumpers.
+  box(ctx, x + len - u * 0.09, y + h - u * 0.34, u * 0.09, u * 0.1, u * 0.025, '#fff3c4', u * 0.018);
+  box(ctx, x, y + h - u * 0.38, u * 0.07, u * 0.13, u * 0.02, '#de4f5a', u * 0.018);
+  box(ctx, x - u * 0.03, y + h - u * 0.2, u * 0.16, u * 0.09, u * 0.03, '#3a2f2a', 0);
+  box(ctx, x + len - u * 0.14, y + h - u * 0.2, u * 0.18, u * 0.09, u * 0.03, '#3a2f2a', 0);
   // The door, sliding open.
   const dx = x + doorFrom - u * 0.24;
   const dw = u * 0.48;
@@ -777,6 +848,11 @@ function drawBus(rc: RenderContext, live: Live): void {
     ctx.fillStyle = 'rgba(255, 230, 170, 0.35)';
     ctx.fillRect(dx + u * 0.05, wy + u * 0.05, dw - u * 0.1, h - u * 0.5);
   }
+  ctx.fillStyle = '#2d3b32';
+  ctx.beginPath();
+  ctx.arc(x + u * 0.62, ground - u * 0.17, u * 0.25, Math.PI, 0);
+  ctx.arc(x + len - u * 0.68, ground - u * 0.17, u * 0.25, Math.PI, 0);
+  ctx.fill();
   wheel(ctx, x + u * 0.62, ground - u * 0.17, u * 0.2);
   wheel(ctx, x + len - u * 0.68, ground - u * 0.17, u * 0.2);
   ctx.translate(0, -bob);
@@ -833,29 +909,65 @@ function drawVan(rc: RenderContext): void {
   const ground = (L.road.y0 + L.road.y1) / 2;
   const y = ground - h;
   shadow(ctx, x + len / 2, ground, len * 0.5, u * 0.12, 0.2);
-  // A white van: a cab at the front (right), a boxy body with a blue stripe and the ward's name. The banner stands on
-  // a board on the roof, high enough that nothing on the near lane, the parked bus included, ever covers it.
-  box(ctx, x, y + u * 0.32, len, h - u * 0.46, u * 0.14, '#f4f1ec', u * 0.04, '#9d968b');
-  box(ctx, x + len - u * 0.62, y + u * 0.4, u * 0.48, u * 0.42, u * 0.1, '#a8cfe0', 0);
+  // A ward loudspeaker van: boxy rear body + sloped front cab, blue official band, door seam, headlights and roof rig.
+  const cabX = x + len - u * 0.92;
+  ctx.beginPath();
+  ctx.moveTo(x + u * 0.12, y + u * 0.3);
+  ctx.lineTo(cabX + u * 0.28, y + u * 0.3);
+  ctx.quadraticCurveTo(cabX + u * 0.44, y + u * 0.3, cabX + u * 0.54, y + u * 0.44);
+  ctx.lineTo(x + len - u * 0.14, y + u * 0.72);
+  ctx.quadraticCurveTo(x + len, y + u * 0.78, x + len, y + u * 0.9);
+  ctx.lineTo(x + len, ground - u * 0.16);
+  ctx.lineTo(x + u * 0.04, ground - u * 0.16);
+  ctx.quadraticCurveTo(x, ground - u * 0.16, x, ground - u * 0.26);
+  ctx.lineTo(x, y + u * 0.42);
+  ctx.quadraticCurveTo(x, y + u * 0.3, x + u * 0.12, y + u * 0.3);
+  ctx.closePath();
+  fe(ctx, '#f7f4ee', u * 0.04);
+  // Sloped cab window + driver silhouette + door seam & handle.
+  ctx.beginPath();
+  ctx.moveTo(cabX + u * 0.06, y + u * 0.4);
+  ctx.lineTo(cabX + u * 0.44, y + u * 0.4);
+  ctx.lineTo(cabX + u * 0.68, y + u * 0.72);
+  ctx.lineTo(cabX + u * 0.06, y + u * 0.72);
+  ctx.closePath();
+  fe(ctx, '#bfe0ec', u * 0.025, '#5c6b78');
+  disc(ctx, cabX + u * 0.26, y + u * 0.58, u * 0.09, '#e2ad86', 0);
+  line(ctx, cabX, y + u * 0.34, cabX, ground - u * 0.18, '#b8b0a6', u * 0.022);
+  line(ctx, cabX + u * 0.12, y + u * 0.82, cabX + u * 0.24, y + u * 0.82, '#6e665c', u * 0.028);
+  // Official blue stripe, ward crest dot, bumpers, taillight & amber headlight.
   ctx.fillStyle = '#2f6fb3';
-  ctx.fillRect(x + u * 0.05, ground - u * 0.36, len - u * 0.1, u * 0.08);
-  text(ctx, 'UBND PHƯỜNG', x + (len - u * 0.62) / 2, y + u * 0.66, u * 0.15, '#2f6fb3', { maxW: len - u * 0.9 });
-  const bw = len - u * 0.3;
+  ctx.fillRect(x + u * 0.03, ground - u * 0.4, len - u * 0.06, u * 0.11);
+  disc(ctx, x + u * 0.24, y + u * 0.64, u * 0.095, '#c0323e', u * 0.015, '#ffd23f');
+  text(ctx, 'UBND PHƯỜNG', x + u * 0.38 + (cabX - x - u * 0.44) / 2, y + u * 0.64, u * 0.145, '#2f6fb3',
+    { maxW: cabX - x - u * 0.46 });
+  box(ctx, x + len - u * 0.09, ground - u * 0.46, u * 0.09, u * 0.1, u * 0.02, '#ffd23f', u * 0.018);
+  box(ctx, x, ground - u * 0.5, u * 0.06, u * 0.12, u * 0.018, '#de4f5a', u * 0.015);
+  box(ctx, x - u * 0.03, ground - u * 0.22, u * 0.14, u * 0.08, u * 0.025, '#4a433d', 0);
+  box(ctx, x + len - u * 0.12, ground - u * 0.22, u * 0.16, u * 0.08, u * 0.025, '#4a433d', 0);
+  // Roof rack + red inspection announcement board.
+  const bw = len - u * 0.36;
   const bx = x + u * 0.08;
   const by = y - u * 0.55;
-  line(ctx, bx + u * 0.3, by + u * 0.5, bx + u * 0.3, y + u * 0.34, '#6e665c', u * 0.05);
-  line(ctx, bx + bw - u * 0.3, by + u * 0.5, bx + bw - u * 0.3, y + u * 0.34, '#6e665c', u * 0.05);
+  line(ctx, bx + u * 0.12, y + u * 0.3, bx + bw - u * 0.12, y + u * 0.3, '#5c6670', u * 0.04);
+  line(ctx, bx + u * 0.3, by + u * 0.5, bx + u * 0.3, y + u * 0.3, '#5c6670', u * 0.05);
+  line(ctx, bx + bw - u * 0.3, by + u * 0.5, bx + bw - u * 0.3, y + u * 0.3, '#5c6670', u * 0.05);
   box(ctx, bx, by, bw, u * 0.55, u * 0.06, '#c0323e', u * 0.035, '#8a2028');
   text(ctx, 'LOA LOA!', bx + bw / 2, by + u * 0.15, u * 0.15, '#fffcf7', { maxW: bw - u * 0.1 });
   text(ctx, 'KẾT QUẢ KIỂM ĐỊNH', bx + bw / 2, by + u * 0.38, u * 0.2, '#ffd23f', { maxW: bw - u * 0.14 });
-  // The horns on top of the board.
+  // The horns on top of the board + wheel arches.
   const hx = x + len * 0.42;
   const hy = by - u * 0.2;
-  line(ctx, hx, by, hx, hy + u * 0.05, '#6e665c', u * 0.05);
+  line(ctx, hx, by, hx, hy + u * 0.05, '#5c6670', u * 0.05);
   horn(ctx, hx, hy, u * 0.85, -1);
   horn(ctx, hx, hy, u * 0.85, 1);
+  ctx.fillStyle = '#4a433d';
+  ctx.beginPath();
+  ctx.arc(x + u * 0.55, ground - u * 0.16, u * 0.23, Math.PI, 0);
+  ctx.arc(x + len - u * 0.52, ground - u * 0.16, u * 0.23, Math.PI, 0);
+  ctx.fill();
   wheel(ctx, x + u * 0.55, ground - u * 0.16, u * 0.18);
-  wheel(ctx, x + len - u * 0.6, ground - u * 0.16, u * 0.18);
+  wheel(ctx, x + len - u * 0.52, ground - u * 0.16, u * 0.18);
   if (!rc.reducedMotion) rings(ctx, hx, hy, u, rc.wall / 700, 0.4, 0.9);
 }
 
@@ -964,68 +1076,90 @@ function paintMoto(ctx: Ctx, look: number, d: 1 | -1, u: number): void {
 // ── The cat ────────────────────────────────────────────────────────────────────────────────────────────────────────
 
 const FUR = '#e9a15a';
-const FUR_DARK = '#b9733a';
+const FUR_DARK = '#a8622c';
+const FUR_CREAM = '#fbe8cf';
 
 function drawCat(ctx: Ctx, c: ReturnType<typeof newCat>, x: number, y: number, u: number, calm: boolean): void {
-  const s = u * 0.38;
+  const s = u * 0.4;
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(c.dir, 1);
   const step = calm ? 0 : Math.sin(c.t * 9);
-  const tail = calm ? 0 : Math.sin(c.t * 2.2) * 0.3;
-  ctx.strokeStyle = FUR_DARK;
+  const tail = calm ? 0 : Math.sin(c.t * 2.4) * 0.28;
   ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   if (c.pose === 'walk') {
-    // Legs, body, head, tail up.
-    ctx.lineWidth = s * 0.12;
+    // Far legs first, then expressive S-tail, sculpted tabby body, near legs with cream paws, and head.
+    const leg = (lx: number, dx: number, col: string) => {
+      line(ctx, lx, -s * 0.3, lx + dx, -s * 0.03, col, s * 0.13);
+      oval(ctx, lx + dx + s * 0.02, -s * 0.02, s * 0.075, s * 0.045, FUR_CREAM);
+    };
+    leg(-s * 0.24, -step * s * 0.12, FUR_DARK);
+    leg(s * 0.26, -step * s * 0.12, FUR_DARK);
+    ctx.strokeStyle = FUR;
+    ctx.lineWidth = s * 0.13;
     ctx.beginPath();
-    ctx.moveTo(-s * 0.35, -s * 0.25);
-    ctx.lineTo(-s * 0.35 + step * s * 0.12, 0);
-    ctx.moveTo(-s * 0.2, -s * 0.25);
-    ctx.lineTo(-s * 0.2 - step * s * 0.12, 0);
-    ctx.moveTo(s * 0.25, -s * 0.25);
-    ctx.lineTo(s * 0.25 - step * s * 0.12, 0);
-    ctx.moveTo(s * 0.4, -s * 0.25);
-    ctx.lineTo(s * 0.4 + step * s * 0.12, 0);
+    ctx.moveTo(-s * 0.44, -s * 0.44);
+    ctx.bezierCurveTo(-s * 0.72, -s * 0.52, -s * 0.78, -s * 0.85, -s * 0.58 + tail * s * 0.3, -s * 0.98);
     ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(0, -s * 0.38, s * 0.52, s * 0.2, 0, 0, Math.PI * 2);
-    fe(ctx, FUR, s * 0.05, FUR_DARK);
-    ctx.lineWidth = s * 0.1;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.48, -s * 0.42);
-    ctx.quadraticCurveTo(-s * 0.8, -s * 0.6, -s * 0.7 + tail * s * 0.3, -s * 0.95);
-    ctx.stroke();
-    catHead(ctx, s * 0.55, -s * 0.58, s);
+    ctx.moveTo(-s * 0.46, -s * 0.38);
+    ctx.quadraticCurveTo(-s * 0.42, -s * 0.62, 0, -s * 0.58);
+    ctx.quadraticCurveTo(s * 0.38, -s * 0.58, s * 0.46, -s * 0.44);
+    ctx.quadraticCurveTo(s * 0.44, -s * 0.22, s * 0.18, -s * 0.22);
+    ctx.lineTo(-s * 0.28, -s * 0.22);
+    ctx.quadraticCurveTo(-s * 0.48, -s * 0.22, -s * 0.46, -s * 0.38);
+    ctx.closePath();
+    fe(ctx, FUR, s * 0.045, FUR_DARK);
+    // Tabby stripes on the back.
+    line(ctx, -s * 0.16, -s * 0.56, -s * 0.14, -s * 0.42, FUR_DARK, s * 0.055);
+    line(ctx, s * 0.02, -s * 0.56, s * 0.04, -s * 0.42, FUR_DARK, s * 0.055);
+    leg(-s * 0.36, step * s * 0.13, FUR);
+    leg(s * 0.36, step * s * 0.13, FUR);
+    catHead(ctx, s * 0.5, -s * 0.58, s);
   } else {
-    // Sitting up: tail curled round; licking: head down to a raised paw.
+    // Sitting upright: curled tail, pear-shaped haunches, cream chest bib, front paws; licking raises one paw.
+    ctx.strokeStyle = FUR;
+    ctx.lineWidth = s * 0.13;
     ctx.beginPath();
-    ctx.ellipse(0, -s * 0.38, s * 0.28, s * 0.38, 0, 0, Math.PI * 2);
-    fe(ctx, FUR, s * 0.05, FUR_DARK);
-    ctx.lineWidth = s * 0.1;
-    ctx.beginPath();
-    ctx.moveTo(-s * 0.2, -s * 0.05);
-    ctx.quadraticCurveTo(-s * 0.6, 0, -s * 0.5, -s * 0.3 + tail * s * 0.2);
+    ctx.moveTo(-s * 0.2, -s * 0.08);
+    ctx.quadraticCurveTo(-s * 0.62, -s * 0.02, -s * 0.52, -s * 0.34 + tail * s * 0.2);
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-s * 0.28, -s * 0.04);
+    ctx.quadraticCurveTo(-s * 0.32, -s * 0.48, -s * 0.04, -s * 0.72);
+    ctx.lineTo(s * 0.18, -s * 0.7);
+    ctx.quadraticCurveTo(s * 0.32, -s * 0.42, s * 0.24, -s * 0.04);
+    ctx.closePath();
+    fe(ctx, FUR, s * 0.045, FUR_DARK);
+    oval(ctx, s * 0.11, -s * 0.42, s * 0.11, s * 0.17, FUR_CREAM);
+    oval(ctx, s * 0.14, -s * 0.04, s * 0.09, s * 0.05, FUR_CREAM);
     const lick = c.pose === 'lick' && !calm ? Math.abs(Math.sin(c.t * 6)) : 0;
-    catHead(ctx, s * 0.12, -s * (0.85 - lick * 0.12), s);
+    catHead(ctx, s * 0.12, -s * (0.86 - lick * 0.1), s);
     if (c.pose === 'lick') {
-      ctx.lineWidth = s * 0.12;
-      ctx.beginPath();
-      ctx.moveTo(s * 0.15, -s * 0.35);
-      ctx.lineTo(s * 0.32, -s * (0.62 + lick * 0.1));
-      ctx.stroke();
+      line(ctx, s * 0.16, -s * 0.38, s * 0.31, -s * (0.64 + lick * 0.08), FUR, s * 0.12);
+      disc(ctx, s * 0.32, -s * (0.65 + lick * 0.08), s * 0.06, FUR_CREAM, 0);
     }
   }
   ctx.restore();
 }
 
 function catHead(ctx: Ctx, x: number, y: number, s: number): void {
-  tri(ctx, x - s * 0.18, y - s * 0.08, x - s * 0.14, y - s * 0.3, x - s * 0.02, y - s * 0.14);
+  tri(ctx, x - s * 0.2, y - s * 0.06, x - s * 0.16, y - s * 0.33, x - s * 0.01, y - s * 0.15);
   fe(ctx, FUR, s * 0.04, FUR_DARK);
-  tri(ctx, x + s * 0.18, y - s * 0.08, x + s * 0.14, y - s * 0.3, x + s * 0.02, y - s * 0.14);
+  tri(ctx, x + s * 0.2, y - s * 0.06, x + s * 0.16, y - s * 0.33, x + s * 0.01, y - s * 0.15);
   fe(ctx, FUR, s * 0.04, FUR_DARK);
-  disc(ctx, x, y, s * 0.2, FUR, s * 0.04, FUR_DARK);
-  disc(ctx, x + s * 0.07, y - s * 0.02, s * 0.03, '#2a1d15', 0);
-  disc(ctx, x - s * 0.06, y - s * 0.02, s * 0.03, '#2a1d15', 0);
+  tri(ctx, x - s * 0.16, y - s * 0.1, x - s * 0.14, y - s * 0.26, x - s * 0.05, y - s * 0.15);
+  ctx.fillStyle = '#f29cb8';
+  ctx.fill();
+  tri(ctx, x + s * 0.16, y - s * 0.1, x + s * 0.14, y - s * 0.26, x + s * 0.05, y - s * 0.15);
+  ctx.fill();
+  oval(ctx, x, y, s * 0.23, s * 0.2, FUR);
+  ctx.strokeStyle = FUR_DARK;
+  ctx.lineWidth = s * 0.04;
+  ctx.stroke();
+  oval(ctx, x + s * 0.04, y + s * 0.06, s * 0.11, s * 0.075, FUR_CREAM);
+  disc(ctx, x + s * 0.09, y - s * 0.02, s * 0.034, '#2a1d15', 0);
+  disc(ctx, x - s * 0.05, y - s * 0.02, s * 0.034, '#2a1d15', 0);
+  disc(ctx, x + s * 0.04, y + s * 0.035, s * 0.026, '#e06d88', 0);
 }

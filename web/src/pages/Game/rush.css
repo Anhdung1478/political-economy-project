@@ -263,14 +263,14 @@
   touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   transform-origin: 50% 85%; will-change: transform; outline: none; margin-bottom: -4%;
 }
-.cstage__cup.is-ready { cursor: grab; }
+.cstage__cup.is-draggable, .cstage__cup.is-ready { cursor: grab; }
 .cstage__cup:focus-visible { outline: 3px solid var(--caramel); outline-offset: 2px; border-radius: 18px; }
 .rcraft.is-dragging .cstage__cup { cursor: grabbing; z-index: 50; }
 .rcraft.is-selected .cstage__cup .rcup { filter: drop-shadow(0 0 10px rgba(201, 119, 42, 0.8)); }
 .cstage__cup.is-sent { pointer-events: none; }
 /* The straw rises above the box and the canvas takes no pointer events: a strip over the straw (about 27%..58% across,
    up to its tip) belongs to the cup, so the straw starts a drag and a tap as the body and the lid do. */
-.cstage__cup.is-ready::after { content: ''; position: absolute; left: 24%; width: 32%; top: -30%; height: 30%; }
+.cstage__cup.is-draggable::after, .cstage__cup.is-ready::after { content: ''; position: absolute; left: 24%; width: 32%; top: -30%; height: 30%; }
 .rcup { display: block; width: 100%; height: 100%; overflow: visible; }
 /* The cup's canvas covers the view box from (−20, −70), 220 × 280 units, over the cup's 160 × 200 box: room for the
    straw, the pitcher and the drop-in (Cup.tsx VX..VH). The box under it takes the presses and the drag. */
@@ -299,21 +299,43 @@
 @keyframes slot-in { from { transform: scale(0.6); } }
 
 .rbin {
-  position: relative; z-index: 3; align-self: end; margin-bottom: 2px; display: grid; justify-items: center; gap: 0;
-  padding: 2px; border: 0; background: none; cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; color: var(--ink-soft);
+  position: relative; z-index: 3; align-self: end; margin-bottom: 2px; display: grid; justify-items: center; gap: 1px;
+  padding: 4px 6px; border: 2px solid transparent; border-radius: 14px; background: none;
+  cursor: pointer; font: inherit; font-size: 11px; font-weight: 800; color: var(--ink-soft);
+  transition: transform 0.16s var(--ease-out), background-color 0.16s, border-color 0.16s, box-shadow 0.16s;
 }
-.rbin[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+.rbin.is-active { color: var(--ink); }
+.rbin.is-active:hover { background: rgba(255, 252, 247, 0.78); border-color: var(--line-strong); transform: translateY(-2px); }
+.rbin.is-active:active { transform: translateY(1px) scale(0.96); }
+.rbin.is-target {
+  background: rgba(255, 240, 238, 0.85); border-color: var(--strawberry);
+  color: var(--strawberry-deep); box-shadow: 0 0 0 3px rgba(222, 79, 90, 0.16);
+}
+.rbin.is-hot {
+  transform: translateY(-4px) scale(1.1);
+  background: var(--strawberry-soft); border-color: var(--strawberry);
+  color: var(--strawberry-deep); box-shadow: 0 0 0 5px rgba(222, 79, 90, 0.28);
+}
+.rbin[aria-disabled='true'] { opacity: 0.45; cursor: default; }
 .rbin__lid { transform-origin: 8px 12px; transition: transform 0.25s var(--ease-spring); }
 .rbin.is-next { animation: next-ring 1.1s ease-in-out infinite; border-radius: 14px; }
 
-.rstaff { align-self: end; justify-self: center; margin-bottom: 2px; display: grid; justify-items: center; gap: 2px; width: 74px; }
+.rstaff { align-self: end; justify-self: center; margin-bottom: 2px; display: grid; justify-items: center; gap: 2px; width: 78px; }
 .rstaff__ring { position: relative; width: 58px; height: 58px; }
 .rstaff__ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .rstaff__track { fill: #fffcf7; stroke: var(--matcha-soft); stroke-width: 5; }
 .rstaff__prog { fill: none; stroke: var(--matcha); stroke-width: 5; stroke-linecap: round; }
 .rstaff__face { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); border-radius: 50%; }
+.rstaff__count {
+  position: absolute; right: -4px; bottom: -2px; padding: 1px 5px; border-radius: var(--r-pill);
+  background: var(--ink); color: var(--paper); border: 1.5px solid #fffcf7;
+  font-family: var(--font-display); font-size: 11px; font-weight: 800; line-height: 1.15;
+}
+.rstaff__bars { display: flex; gap: 3px; width: 56px; }
+.rstaff__bar { flex: 1 1 0; height: 4px; border-radius: 3px; background: rgba(42, 29, 21, 0.14); overflow: hidden; }
+.rstaff__bar > i { display: block; height: 100%; border-radius: inherit; background: var(--matcha); transition: width 0.25s linear; }
 .rstaff__label { display: grid; justify-items: center; line-height: 1.1; }
-.rstaff__label b { font-size: 11px; }
+.rstaff__label b { font-size: 11px; white-space: nowrap; }
 .rstaff__label small { font-size: 10px; color: var(--ink-soft); font-weight: 600; white-space: nowrap; }
 
 /* the message line */
